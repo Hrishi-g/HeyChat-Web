@@ -89,9 +89,19 @@ function Home() {
                                         sender: data.sender,
                                         receiver: data.receiver,
                                         msg: data.message,
-                                        sentTime: new Date(data.timeStamp).toISOString()
+                                        sentTime: new Date(data.timeStamp).toISOString(),
+                                        status: data.status
                                     }
                                 ]);
+
+                                // Auto-read if we are currently looking at this sender's chat
+                                if (data.sender === activeUser && ws.readyState === WebSocket.OPEN) {
+                                    ws.send(JSON.stringify({
+                                        type: "READ",
+                                        sender: myMobileNoRef.current,
+                                        receiver: data.sender
+                                    }));
+                                }
                             }
 
                             // Update the chat list, move the chat to the top, and sort by lastMessageTime descending
@@ -107,7 +117,8 @@ function Home() {
                                     updatedChat = {
                                         ...existingChat,
                                         lastMsg: data.message,
-                                        lastMessageTime: data.timeStamp
+                                        lastMessageTime: data.timeStamp,
+                                        status: data.status
                                     };
                                     remainingChats = prevChats.filter((_, idx) => idx !== existingChatIndex);
                                 } else {
@@ -116,7 +127,8 @@ function Home() {
                                         chatUser: otherUser,
                                         chatUserName: otherUser,
                                         lastMsg: data.message,
-                                        lastMessageTime: data.timeStamp
+                                        lastMessageTime: data.timeStamp,
+                                        status: data.status
                                     };
                                     remainingChats = prevChats;
                                 }
@@ -124,6 +136,24 @@ function Home() {
                                 const newChats = [updatedChat, ...remainingChats];
                                 return newChats.sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
                             });
+                        } else if (data.type === "STATUS_UPDATE") {
+                            const activeUser = selectedUserRef.current;
+                            if (activeUser === data.receiver) {
+                                setMessages((prev) =>
+                                    prev.map((m) =>
+                                        m.receiver === data.receiver && (m.status === "SENT" || m.status === "DELIVERED" || !m.status)
+                                            ? { ...m, status: data.status }
+                                            : m
+                                    )
+                                );
+                            }
+                            setChats((prevChats) =>
+                                prevChats.map((c) =>
+                                    c.chatUser === data.receiver
+                                        ? { ...c, status: data.status }
+                                        : c
+                                )
+                            );
                         }
                     } catch (e) {
                         console.error("Error parsing WebSocket message:", e);
@@ -192,6 +222,13 @@ function Home() {
 
     const getChats = async (chat) => {
         setSelectedUser(chat.chatUser);
+        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+            socketRef.current.send(JSON.stringify({
+                type: "READ",
+                sender: myMobileNoRef.current || myMobileNo,
+                receiver: chat.chatUser
+            }));
+        }
         try {
             const res = await axios.post(
                 "http://localhost:8080/user/chats",
