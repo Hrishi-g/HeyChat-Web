@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import axios from "axios";
+import "./Signup.css"
+
+function Signup() {
+
+  const navigate = useNavigate();
+  const [form, setForm] = useState({
+    name: "",
+    mblNo: "",
+    pass: "",
+    confirmPass:""
+  });
+
+  const [error,setError] = useState("");
+  const [success,setSuccess] = useState(false);
+
+  const handleChange = (e) => {
+    const updatedForm = {
+      ...form,
+      [e.target.name]: e.target.value
+    };
+    setForm(updatedForm);
+
+    if(updatedForm.name === "" || updatedForm.mblNo === "" || updatedForm.pass === "" || updatedForm.confirmPass === ""){
+      setError("Please fill all the fields")
+      return;
+    }
+    if (updatedForm.pass !== updatedForm.confirmPass) {
+      setError("pass and confirm pass should be same");
+      return;
+    }
+    if(updatedForm.pass.length<8){
+      setError("pass must be at least 8 characters long");
+      return;
+    }
+    setError("");
+  };
+
+
+  const handleSubmit = async(e) => {
+    e.preventDefault();
+
+    if (
+      form.name === "" ||
+      form.mblNo === "" ||
+      form.pass === "" ||
+      form.confirmPass === ""
+    ) {
+      setError("Please fill all the fields");
+      return;
+    }
+
+    if (form.pass !== form.confirmPass) {
+      setError("Password and confirm password should be same");
+      return;
+    }
+    try {
+      const res = await axios.post("http://localhost:8080/auth/signup",form);
+      if(res.status === 200 || res.status === 201){
+        setSuccess(true);
+         setTimeout(() => {
+          navigate("/login");
+        }, 2000);
+      }
+    } catch (error) {
+      const errorMsg = typeof error.response?.data === "string" 
+        ? error.response.data 
+        : (error.response?.data?.message || error.message);
+      setError(errorMsg);
+    }
+  };
+
+   if(success) {
+    return (
+      <div className="signup-container">
+        <div className="success-card">
+          <h2>✅ Signup Successful</h2>
+          <p>
+            Redirecting to login...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="signup-container">
+      <form onSubmit={handleSubmit} className="signup-card">
+        <h2>Create Account</h2>
+        <input
+          name="name"
+          placeholder="Name"
+          value={form.name}
+          onChange={handleChange}
+        />
+        <input
+          name="mblNo"
+          type="number"
+          placeholder="Mobile Number"
+          value={form.mblNo}
+          onChange={handleChange}
+        />
+        <input
+          type="password"
+          name="pass"
+          placeholder="Password"
+          value={form.pass}
+          onChange={handleChange}
+        />
+        <input
+          type="password"
+          name="confirmPass"
+          placeholder="Confirm Password"
+          value={form.confirmPass}
+          onChange={handleChange}
+        />
+        <span className="error_alert">{error}</span>
+        <button type="submit">
+          Signup
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export default Signup;

@@ -1,0 +1,360 @@
+html,body{
+    margin: 0;
+    padding: 0;
+}
+*{
+       box-sizing: border-box; 
+}
+.home-container{
+    min-height: 100%;
+    width: 100%; 
+    display: flex;
+    flex-direction: column;
+}
+.home-navbar{
+    padding: 10px;
+    width: 100%;
+    height: 8vh;
+    background-color: #089117;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.left-right-container{
+    height: 92vh;
+    display: flex;
+    flex-direction: row;
+    overflow-y: auto;
+}
+.home-left{
+    width: 25%;
+    height: 100%;
+    background-color: whitesmoke;
+}
+.home-right{
+    height: 100%;
+    width: 75%;
+    background-color: #f0f0f0;
+    display: flex;
+    flex-direction: column;
+}
+.msg-container {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: all 0.2s ease;
+}
+.msg-container:hover{
+    color: white;
+    background-color: #089117;
+}
+.msg-container.active {
+    background-color: #e2f5e5;
+    border-left: 4px solid #089117;
+}
+
+.user-img {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: #25D366;
+    color: white;
+    font-size: 20px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    flex-shrink: 0;
+}
+.chat-header{
+    background-color: #25D366;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.msg-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.bottom-row {
+    margin-top: 4px;
+}
+
+.user-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #111;
+}
+
+.msg-time {
+    font-size: 12px;
+    color: #777;
+}
+
+.last-msg {
+    font-size: 14px;
+    color: #667781;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.chat-body {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+    gap: 10px;
+}
+
+.message-row.sent {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.message-row.received {
+    display: flex;
+    justify-content: flex-start;
+}
+
+.message-bubble {
+    position: relative;
+    max-width: 60%;
+    padding: 8px 12px 20px 12px;
+    border-radius: 10px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    word-break: break-word;
+    display: flex;
+    flex-direction: column;
+}
+
+.message-row.sent .message-bubble {
+    background: #dcf8c6;
+}
+
+.message-row.received .message-bubble {
+    background: #ffffff;
+}
+
+.message-text {
+    font-size: 15px;
+    color: #111;
+    line-height: 1.4;
+    padding-bottom: 2px;
+}
+
+.message-meta {
+    position: absolute;
+    bottom: 3px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.message-time {
+    font-size: 10px;
+    color: #667781;
+}
+
+.message-status {
+    font-size: 12px;
+    color: #8696a0;
+    line-height: 1;
+}
+
+.message-status.read,
+.message-status.seen {
+    color: #53bdeb;
+}
+
+.message-status.delivered {
+    color: #8696a0;
+}
+
+.chat-footer {
+    display: flex;
+    align-items: center;
+    padding: 12px 20px;
+    background-color: #f0f0f0;
+    border-top: 1px solid #ddd;
+    gap: 10px;
+}
+
+.chat-footer input {
+    flex: 1;
+    padding: 10px 16px;
+    border-radius: 20px;
+    border: 1px solid #ccc;
+    outline: none;
+    font-size: 15px;
+    background: white;
+}
+
+.chat-footer button {
+    padding: 10px 20px;
+    border-radius: 20px;
+    border: none;
+    background-color: #089117;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.chat-footer button:hover {
+    background-color: #067212;
+}
+
+.no-chat-selected {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #667781;
+}
+.searchUser-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(5px);
+    z-index: 1000;
+    display: flex;
+    justify-content:center;
+    align-items: flex-start;
+    padding: 80px 30px 20px 20px;
+}
+
+.searchUser-card {
+    background-color: white;
+    border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    width: 320px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    border: 1px solid #e0e0e0;
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.search-profile-header {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    border-bottom: 1px solid #f0f0f0;
+    padding-bottom: 12px;
+}
+
+.search-avatar {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background-color: #089117;
+    color: white;
+    font-size: 22px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.search-user-info h3 {
+    margin: 0;
+    font-size: 18px;
+    color: #333;
+}
+
+.search-user-info p {
+    margin: 4px 0 0 0;
+    font-size: 14px;
+    color: #666;
+}
+
+.search-profile-details {
+    font-size: 14px;
+    color: #444;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.search-profile-details p {
+    margin: 0;
+}
+
+.search-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.search-card-actions button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.search-card-actions .chat-btn {
+    background-color: #089117;
+    color: white;
+}
+
+.search-card-actions .chat-btn:hover {
+    background-color: #067212;
+}
+
+.search-card-actions .close-btn {
+    background-color: #f1f1f1;
+    color: #333;
+}
+
+.search-card-actions .close-btn:hover {
+    background-color: #e0e0e0;
+}
+
+.search-not-found {
+    text-align: center;
+    padding: 15px 0;
+}
+
+.search-not-found h3 {
+    margin: 0 0 8px 0;
+    color: #d32f2f;
+}
+
+.search-not-found p {
+    margin: 0;
+    color: #666;
+    font-size: 14px;
+}
