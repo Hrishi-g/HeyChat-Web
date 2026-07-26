@@ -6,6 +6,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+    console.log("Axios instance loaded");
   const csrfToken = document.cookie
     .split("; ")
     .find(c => c.startsWith("XSRF-TOKEN="))
