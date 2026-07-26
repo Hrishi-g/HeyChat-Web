@@ -23,6 +23,7 @@ api.interceptors.request.use((config) => {
     const isStateChanging = ["post", "put", "delete", "patch"].includes(method);
 
     if (isStateChanging) {
+        // Use in-memory token first; fall back to cookie on page refresh
         const token = inMemoryCsrfToken || getCsrfFromCookie();
         if (token) {
             config.headers["X-XSRF-TOKEN"] = token;
