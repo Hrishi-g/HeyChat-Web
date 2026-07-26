@@ -1,5 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
+import { Link } from "react-router-dom";
 import "../signup/Signup.css"
 
 function Login() {
@@ -34,7 +35,7 @@ function Login() {
   const handleSubmit = async(e) => {
     e.preventDefault();
     try {
-      const res = await axios.post("http://localhost:8080/auth/login",
+      const res = await axios.post(`${import.meta.env.VITE_BE_HTTP_URL}/auth/login`,
         form,
         {
           headers: {
@@ -88,6 +89,9 @@ function Login() {
         <button type="submit">
           Login
         </button>
+        <p className="redirect-link">
+          Don't have an account? <Link to="/signup">Sign Up</Link>
+        </p>
       </form>
     </div>
   );

@@ -39,7 +39,7 @@ function Home() {
                 let meRes;
                 try {
                     meRes = await axios.get(
-                        "http://localhost:8080/user/me",
+                        `${import.meta.env.VITE_BE_HTTP_URL}/user/me`,
                         {
                             withCredentials: true
                         }
@@ -58,7 +58,7 @@ function Home() {
                 // 1. Fetch all user chats first
                 try {
                     const chatRes = await axios.get(
-                        "http://localhost:8080/user/allHomeChats",
+                        `${import.meta.env.VITE_BE_HTTP_URL}/user/allHomeChats`,
                         {
                             withCredentials: true
                         }
@@ -72,7 +72,7 @@ function Home() {
 
                 // 2. Fetch the one-time ticket
                 const res = await axios.post(
-                    "http://localhost:8080/secure/ws-ticket",
+                    `${import.meta.env.VITE_BE_HTTP_URL}/secure/ws-ticket`,
                     {},
                     {
                         withCredentials: true
@@ -82,7 +82,7 @@ function Home() {
                 console.log("One-time ticket acquired:", ticket);
 
                 // 3. Open WebSocket connection
-                const ws = new WebSocket(`ws://localhost:8080/chat?ticket=${ticket}`);
+                const ws = new WebSocket(`${import.meta.env.VITE_BE_WS_URL}/chat?ticket=${ticket}`);
                 socketRef.current = ws;
 
                 ws.onopen = () => {
@@ -274,7 +274,7 @@ function Home() {
         }
         try {
             const res = await axios.post(
-                "http://localhost:8080/user/chats",
+                `${import.meta.env.VITE_BE_HTTP_URL}/user/chats`,
                 {
                     receiver: chat.chatUser
                 },
@@ -325,7 +325,7 @@ function Home() {
         if (!searchMob.trim()) return;
         try {
             const res = await axios.post(
-                "http://localhost:8080/user/getNewUser",
+                `${import.meta.env.VITE_BE_HTTP_URL}/user/getNewUser`,
                 {   
                     receiver: searchMob
                 },
@@ -363,7 +363,7 @@ function Home() {
             
             // Fetch chats for this user
             const chatRes = await axios.post(
-                "http://localhost:8080/user/chats",
+                `${import.meta.env.VITE_BE_HTTP_URL}/user/chats`,
                 {
                     receiver: user.mblNo
                 },
@@ -565,7 +565,7 @@ function Home() {
                                                                             cy="18"
                                                                             r="15.9155"
                                                                             fill="transparent"
-                                                                            stroke="#34B7F1"
+                                                                            stroke="#7C4DFF"
                                                                             strokeWidth="6"
                                                                             strokeDasharray="100"
                                                                             strokeDashoffset={

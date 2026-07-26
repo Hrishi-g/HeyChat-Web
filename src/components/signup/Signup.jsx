@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./Signup.css"
 
@@ -57,12 +57,12 @@ function Signup() {
       return;
     }
     try {
-      const res = await axios.post("http://localhost:8080/auth/signup",form);
+      const res = await axios.post(`${import.meta.env.VITE_BE_HTTP_URL}/auth/signup`,form);
       if(res.status === 200 || res.status === 201){
         setSuccess(true);
          setTimeout(() => {
           navigate("/");
-        }, 2000);
+         }, 2000);
       }
     } catch (error) {
       const errorMsg = typeof error.response?.data === "string" 
@@ -120,6 +120,9 @@ function Signup() {
         <button type="submit">
           Signup
         </button>
+        <p className="redirect-link">
+          Already have an account? <Link to="/">Log In</Link>
+        </p>
       </form>
     </div>
   );
