@@ -7,13 +7,18 @@ const api = axios.create({
     xsrfHeaderName: "X-XSRF-TOKEN",
 });
 
+let csrfToken = "";
+
+export function setCsrfToken(token) {
+    csrfToken = token;
+}
 
 api.interceptors.request.use((config) => {
 
-    const csrfToken = document.cookie
-        .split("; ")
-        .find(row => row.startsWith("XSRF-TOKEN="))
-        ?.split("=")[1];
+    // const csrfToken = document.cookie
+    //     .split("; ")
+    //     .find(row => row.startsWith("XSRF-TOKEN="))
+    //     ?.split("=")[1];
 
 
     if (csrfToken) {

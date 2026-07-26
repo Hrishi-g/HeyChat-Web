@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link,useNavigate } from "react-router-dom";
-import api from "../../api/api";
+import api, { setCsrfToken } from "../../api/api";
 import "../signup/Signup.css"
 
 function Login() {
@@ -44,7 +44,8 @@ function Login() {
           }
         });
       if (res.status === 200 || res.status === 201) {
-        await api.get("/auth/csrf");
+        const csrf = await api.get("/auth/csrf");
+        setCsrfToken(csrf.data.token);
         setSuccess(true);
         setTimeout(() => {
              navigate("/home");
