@@ -4,52 +4,73 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    /* background: #f0f2f5; */
+    background-color: #F8FAFB;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-.signup-card {
-    width: 320px;
-    padding: 25px;
-    background: white;
-    border-radius: 12px;
+.signup-card, .success-card {
+    width: 360px;
+    padding: 32px;
+    background: #FFFFFF;
+    border-radius: 16px;
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    gap: 20px;
+    border: 1px solid #E4E8EE;
+    box-shadow: 0 10px 30px rgba(124, 77, 255, 0.06);
 }
 
-.signup-card h2 {
+.signup-card h2, .success-card h2 {
     text-align: center;
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    color: #1A1C1F;
 }
 
 .signup-card input {
-    padding: 12px;
-    border: 1px solid #25D366;
-    border-radius: 6px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: 12px;
     font-size: 15px;
+    background-color: #F3F5F7;
+    color: #1A1C1F;
+    outline: none;
+    transition: all 0.2s ease;
+}
+
+.signup-card input:focus {
+    background-color: #FFFFFF;
+    border-color: #7C4DFF;
+    box-shadow: 0 0 0 3px rgba(124, 77, 255, 0.1);
 }
 
 .signup-card button {
-    padding: 12px;
+    padding: 14px;
     border: none;
-    border-radius: 6px;
-    background: #25D366;
+    border-radius: 12px;
+    background: #7C4DFF;
     color: white;
     cursor: pointer;
     font-size: 16px;
-}
-
-.error_alert {
-    color: red;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 8px rgba(124, 77, 255, 0.2);
 }
 
 .signup-card button:hover {
-    opacity: 0.9;
+    background: #622FF4;
+    box-shadow: 0 6px 12px rgba(124, 77, 255, 0.3);
 }
 
-.success-card {
-    width: 320px;
-    padding: 25px;
-    background: white;
-    border-radius: 12px;
+.error_alert {
+    color: #e53e3e;
+    font-size: 14px;
     text-align: center;
+    font-weight: 500;
+}
+
+.success-card p {
+    color: #718096;
+    font-size: 15px;
+    margin: 8px 0 0 0;
 }

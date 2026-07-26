@@ -61,7 +61,7 @@ function Signup() {
       if(res.status === 200 || res.status === 201){
         setSuccess(true);
          setTimeout(() => {
-          navigate("/login");
+          navigate("/");
         }, 2000);
       }
     } catch (error) {
