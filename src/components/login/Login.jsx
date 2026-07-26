@@ -1,6 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
-import { Link } from "react-router-dom";
+import { Link,useNavigate } from "react-router-dom";
 import "../signup/Signup.css"
 
 function Login() {
@@ -10,6 +10,7 @@ function Login() {
     pass: ""
   });
 
+  const navigate = useNavigate();
   const [error,setError] = useState("");
   const [success,setSuccess] = useState(false);
 
@@ -46,7 +47,7 @@ function Login() {
       if (res.status === 200 || res.status === 201) {
         setSuccess(true);
         setTimeout(() => {
-          window.location.href = "/home";
+             navigate("/home");
         }, 2000);
       }
     }catch (error) {
