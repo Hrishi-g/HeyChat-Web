@@ -1,6 +1,6 @@
 import { useState } from "react";
-import axios from "axios";
 import { Link,useNavigate } from "react-router-dom";
+import api, { setCsrfToken } from "../../api/api";
 import "../signup/Signup.css"
 
 function Login() {
@@ -36,15 +36,17 @@ function Login() {
   const handleSubmit = async(e) => {
     e.preventDefault();
     try {
-      const res = await axios.post(`${import.meta.env.VITE_BE_HTTP_URL}/auth/login`,
+      const res = await api.post("/auth/login",
         form,
         {
           headers: {
             "X-Client-Type": "web"
-          },
-          withCredentials: true
+          }
         });
       if (res.status === 200 || res.status === 201) {
+        const csrfRes = await api.get("/auth/csrf");
+        setCsrfToken(csrfRes.data.token);
+        console.log("CSRF Token:", csrfRes.data.token);
         setSuccess(true);
         setTimeout(() => {
              navigate("/home");
