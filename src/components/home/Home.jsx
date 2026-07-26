@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import "./Home.css";
+import api from "../../api/api";
 
 function Home() {
     const navigate = useNavigate();
@@ -38,12 +39,7 @@ function Home() {
                 // Fetch logged-in user details to get myMobileNo
                 let meRes;
                 try {
-                    meRes = await axios.get(
-                        `${import.meta.env.VITE_BE_HTTP_URL}/user/me`,
-                        {
-                            withCredentials: true
-                        }
-                    );
+                    meRes = await api.get("/user/me");
                 } catch (authErr) {
                     console.error("User not authenticated, redirecting to login:", authErr);
                     navigate("/");
@@ -57,12 +53,7 @@ function Home() {
 
                 // 1. Fetch all user chats first
                 try {
-                    const chatRes = await axios.get(
-                        `${import.meta.env.VITE_BE_HTTP_URL}/user/allHomeChats`,
-                        {
-                            withCredentials: true
-                        }
-                    );
+                    const chatRes = await api.get("/user/allHomeChats");
                     const sortedChats = (chatRes.data || []).sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
                     setChats(sortedChats);
                     console.log("Loaded home chats:", sortedChats);
@@ -71,13 +62,7 @@ function Home() {
                 }
 
                 // 2. Fetch the one-time ticket
-                const res = await axios.post(
-                    `${import.meta.env.VITE_BE_HTTP_URL}/secure/ws-ticket`,
-                    {},
-                    {
-                        withCredentials: true
-                    }
-                );
+                const res = await api.post("/secure/ws-ticket");
                 const ticket = res.data;
                 console.log("One-time ticket acquired:", ticket);
 
@@ -196,6 +181,25 @@ function Home() {
         };
     }, []);
 
+    const handleLogout = async () => {
+        const confirmLogout = window.confirm("Are you sure you want to log out?");
+        if (!confirmLogout) return;
+
+        try {
+            if (socketRef.current) {
+                console.log("Closing WebSocket connection on logout");
+                socketRef.current.close();
+            }
+            await api.post("/auth/logout");
+        } catch (err) {
+            console.error("Logout failed:", err);
+        } finally {
+            // Clear XSRF-TOKEN cookie (non-HttpOnly)
+            document.cookie = "XSRF-TOKEN=; path=/; max-age=0; SameSite=None; Secure";
+            navigate("/");
+        }
+    };
+
     const formatLastMessageTime = (timestamp) => {
     const messageDate = new Date(timestamp);
     const now = new Date();
@@ -273,18 +277,10 @@ function Home() {
             }));
         }
         try {
-            const res = await axios.post(
-                `${import.meta.env.VITE_BE_HTTP_URL}/user/chats`,
-                {
-                    receiver: chat.chatUser
-                },
-                {
-                    withCredentials: true
-                }
-            );
-
+            const res = await api.post("/user/chats", {
+                receiver: chat.chatUser
+            });
             setMessages(res.data);
-            console.log(res.data);
         } catch (err) {
             console.log(err);
         }
@@ -324,21 +320,14 @@ function Home() {
         if(e) e.preventDefault();
         if (!searchMob.trim()) return;
         try {
-            const res = await axios.post(
-                `${import.meta.env.VITE_BE_HTTP_URL}/user/getNewUser`,
-                {   
-                    receiver: searchMob
-                },
-                {
-                    withCredentials: true
-                }
-            );
-            console.log("Search response:", res.data);
+            const res = await api.post("/user/getNewUser", {
+                receiver: searchMob
+            });
             setSearchResult(res.data || { notFound: true });
         } catch (err) {
             console.error("Search error:", err);
             setSearchResult({ notFound: true });
-        } 
+        }
     };
 
     const handleStartChat = async (user) => {
@@ -362,15 +351,9 @@ function Home() {
             setselectedUserNameMOb(user.name);
             
             // Fetch chats for this user
-            const chatRes = await axios.post(
-                `${import.meta.env.VITE_BE_HTTP_URL}/user/chats`,
-                {
-                    receiver: user.mblNo
-                },
-                {
-                    withCredentials: true
-                }
-            );
+            const chatRes = await api.post("/user/chats", {
+                receiver: user.mblNo
+            });
             setMessages(chatRes.data);
             setSearchResult(null); // Close the modal
             setSearchMob(""); // Clear the search input
@@ -407,6 +390,9 @@ function Home() {
                 <div className="sidebar-bottom-icons">
                     <div className="sidebar-icon" title="Settings">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.5 1z"/></svg>
+                    </div>
+                    <div className="sidebar-icon" title="Logout" onClick={handleLogout}>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                     </div>
                 </div>
             </div>
