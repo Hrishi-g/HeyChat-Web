@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import api, { setCsrfToken } from "../../api/api";
+import api from "../../api/api";
 import "../signup/Signup.css";
 
 function Login() {
@@ -40,7 +40,7 @@ function Login() {
     }
 
     try {
-      // 1. Perform Login
+      // Perform Login — Spring sets the fresh JWT and XSRF-TOKEN cookies
       const res = await api.post("/auth/login", form, {
         headers: {
           "X-Client-Type": "web"
@@ -48,16 +48,6 @@ function Login() {
       });
 
       if (res.status === 200 || res.status === 201) {
-        // 2. Fetch CSRF Token immediately after login
-        try {
-          const csrfRes = await api.get("/auth/csrf");
-          if (csrfRes.data?.token) {
-            setCsrfToken(csrfRes.data.token);
-          }
-        } catch (csrfErr) {
-          console.warn("Could not fetch CSRF token after login:", csrfErr);
-        }
-
         setSuccess(true);
         setTimeout(() => {
           navigate("/home");

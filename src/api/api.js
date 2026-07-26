@@ -5,11 +5,13 @@ const api = axios.create({
     withCredentials: true,
 });
 
-// Helper to extract the exact cookie value browser is holding
+// Always extracts the latest XSRF-TOKEN stored in browser cookies
 function getCsrfTokenFromCookie() {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; XSRF-TOKEN=`);
-    if (parts.length === 2) return decodeURIComponent(parts.pop().split(';').shift());
+    if (parts.length === 2) {
+        return decodeURIComponent(parts.pop().split(';').shift());
+    }
     return null;
 }
 
@@ -18,9 +20,9 @@ api.interceptors.request.use((config) => {
     const isStateChanging = ["post", "put", "delete", "patch"].includes(method);
 
     if (isStateChanging) {
-        const tokenFromCookie = getCsrfTokenFromCookie();
-        if (tokenFromCookie) {
-            config.headers["X-XSRF-TOKEN"] = tokenFromCookie;
+        const token = getCsrfTokenFromCookie();
+        if (token) {
+            config.headers["X-XSRF-TOKEN"] = token;
         }
     }
 
