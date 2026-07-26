@@ -6,16 +6,16 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-    console.log("Axios instance loaded");
   const csrfToken = document.cookie
     .split("; ")
     .find(c => c.startsWith("XSRF-TOKEN="))
     ?.split("=")[1];
-
+  console.log("Axios instance loaded"); 
+  console.log("csrfToken:", csrfToken);
   if (csrfToken) {
     config.headers["X-XSRF-TOKEN"] = csrfToken;
   }
-
+  console.log("final headers:", config.headers);
   return config;
 });
 
