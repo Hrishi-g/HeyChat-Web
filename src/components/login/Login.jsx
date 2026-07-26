@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link,useNavigate } from "react-router-dom";
-import api, { setCsrfToken } from "../../api/api";
+import api from "../../api/api";
 import "../signup/Signup.css"
 
 function Login() {
@@ -44,35 +44,30 @@ function Login() {
           }
         });
       if (res.status === 200 || res.status === 201) {
-        const csrfRes = await api.get("/auth/csrf");
-        setCsrfToken(csrfRes.data.token);
-        console.log("CSRF Token:", csrfRes.data.token);
+        await api.get("/auth/csrf");
         setSuccess(true);
         setTimeout(() => {
              navigate("/home");
-        }, 2000);
+        }, 1200);
       }
     }catch (error) {
       setError(error.response?.data?.message || error.message);
     }
   };
 
-   if(success) {
-    return (
-      <div className="signup-container">
-        <div className="success-card">
-          <h2>✅ Login Successful</h2>
-          <p>
-            Redirecting to Home...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="signup-container">
       <form onSubmit={handleSubmit} className="signup-card">
+        {success && (
+          <div className="success-overlay">
+            <div className="checkmark-wrapper">
+              <svg className="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                <circle className="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
+                <path className="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+              </svg>
+            </div>
+          </div>
+        )}
         <h2>Login to your Account</h2>
         <input
           name="mblNo"

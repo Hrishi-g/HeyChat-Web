@@ -16,6 +16,7 @@ function Home() {
     const [typedMsg, setTypedMsg] = useState("");
     const[searchMob,setSearchMob] = useState("");
     const [searchResult, setSearchResult] = useState(null);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     const selectedUserRef = useRef(null);
     const myMobileNoRef = useRef("");
@@ -31,7 +32,10 @@ function Home() {
     }, [searchResult]);
 
     useEffect(() => {
-        chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        const timer = setTimeout(() => {
+            chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }, 80);
+        return () => clearTimeout(timer);
     }, [messages]);
     useEffect(() => {
         const establishWsConnection = async () => {
@@ -82,16 +86,34 @@ function Home() {
                             const activeUser = selectedUserRef.current;
                             // Only append if this message belongs to the currently active conversation
                             if (activeUser && (data.sender === activeUser || data.receiver === activeUser)) {
-                                setMessages((prev) => [
-                                    ...prev,
-                                    {
-                                        sender: data.sender,
-                                        receiver: data.receiver,
-                                        msg: data.message,
-                                        sentTime: new Date(data.timeStamp).toISOString(),
-                                        status: data.status
+                                setMessages((prev) => {
+                                    const pendingIdx = prev.findIndex(
+                                        (m) => m.sender === data.sender &&
+                                               m.receiver === data.receiver &&
+                                               m.msg === data.message &&
+                                               m.status === "PENDING"
+                                    );
+                                    if (pendingIdx > -1) {
+                                        const updated = [...prev];
+                                        updated[pendingIdx] = {
+                                            ...updated[pendingIdx],
+                                            sentTime: new Date(data.timeStamp).toISOString(),
+                                            status: data.status
+                                        };
+                                        return updated;
+                                    } else {
+                                        return [
+                                            ...prev,
+                                            {
+                                                sender: data.sender,
+                                                receiver: data.receiver,
+                                                msg: data.message,
+                                                sentTime: new Date(data.timeStamp).toISOString(),
+                                                status: data.status
+                                            }
+                                        ];
                                     }
-                                ]);
+                                });
 
                                 // Auto-read if we are currently looking at this sender's chat
                                 if (data.sender === activeUser && ws.readyState === WebSocket.OPEN) {
@@ -181,10 +203,11 @@ function Home() {
         };
     }, []);
 
-    const handleLogout = async () => {
-        const confirmLogout = window.confirm("Are you sure you want to log out?");
-        if (!confirmLogout) return;
+    const handleLogout = () => {
+        setShowLogoutConfirm(true);
+    };
 
+    const executeLogout = async () => {
         try {
             if (socketRef.current) {
                 console.log("Closing WebSocket connection on logout");
@@ -304,6 +327,16 @@ function Home() {
             receiver: selectedUser,
             message: cleanMsg
         };
+
+        // Optimistically append local pending message
+        const localMsg = {
+            sender: myMobileNo,
+            receiver: selectedUser,
+            msg: cleanMsg,
+            sentTime: new Date().toISOString(),
+            status: "PENDING"
+        };
+        setMessages((prev) => [...prev, localMsg]);
 
         if (socketRef.current.readyState === WebSocket.OPEN) {
             socketRef.current.send(JSON.stringify(payload));
@@ -430,6 +463,26 @@ function Home() {
                                 </div>
                             </>
                         )}
+                    </div>
+                </div>
+            )}
+
+            {showLogoutConfirm && (
+                <div className="logout-overlay" onClick={() => setShowLogoutConfirm(false)}>
+                    <div className="logout-card" onClick={(e) => e.stopPropagation()}>
+                        <div className="logout-icon-header">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#FF4D4F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" y1="12" x2="9" y2="12"/>
+                            </svg>
+                        </div>
+                        <h3>Confirm Logout</h3>
+                        <p>Are you sure you want to log out of your account?</p>
+                        <div className="logout-card-actions">
+                            <button className="confirm-btn" onClick={executeLogout}>Log Out</button>
+                            <button className="cancel-btn" onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
+                        </div>
                     </div>
                 </div>
             )}

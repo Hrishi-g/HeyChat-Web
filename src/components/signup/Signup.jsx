@@ -62,7 +62,7 @@ function Signup() {
         setSuccess(true);
          setTimeout(() => {
           navigate("/");
-         }, 2000);
+         }, 1200);
       }
     } catch (error) {
       const errorMsg = typeof error.response?.data === "string" 
@@ -72,22 +72,19 @@ function Signup() {
     }
   };
 
-   if(success) {
-    return (
-      <div className="signup-container">
-        <div className="success-card">
-          <h2>✅ Signup Successful</h2>
-          <p>
-            Redirecting to login...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="signup-container">
       <form onSubmit={handleSubmit} className="signup-card">
+        {success && (
+          <div className="success-overlay">
+            <div className="checkmark-wrapper">
+              <svg className="checkmark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 52">
+                <circle className="checkmark__circle" cx="26" cy="26" r="25" fill="none"/>
+                <path className="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+              </svg>
+            </div>
+          </div>
+        )}
         <h2>Create Account</h2>
         <input
           name="name"
