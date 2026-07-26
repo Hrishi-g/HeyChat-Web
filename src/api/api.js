@@ -7,29 +7,31 @@ const api = axios.create({
     xsrfHeaderName: "X-XSRF-TOKEN",
 });
 
-let csrfToken = "";
+let inMemoryCsrfToken = "";
 
 export function setCsrfToken(token) {
-    csrfToken = token;
+    inMemoryCsrfToken = token;
+}
+
+function getCsrfFromCookie() {
+    const match = document.cookie.match(new RegExp("(^| )XSRF-TOKEN=([^;]+)"));
+    return match ? decodeURIComponent(match[2]) : null;
 }
 
 api.interceptors.request.use((config) => {
+    const method = config.method?.toLowerCase();
+    const isStateChanging = ["post", "put", "delete", "patch"].includes(method);
 
-    // const csrfToken = document.cookie
-    //     .split("; ")
-    //     .find(row => row.startsWith("XSRF-TOKEN="))
-    //     ?.split("=")[1];
-
-
-    if (csrfToken) {
-        config.headers["X-XSRF-TOKEN"] = csrfToken;
+    if (isStateChanging) {
+        const token = inMemoryCsrfToken || getCsrfFromCookie();
+        if (token) {
+            config.headers["X-XSRF-TOKEN"] = token;
+        }
     }
 
-    console.log("CSRF Cookie:", csrfToken);
-    console.log("Headers:", config.headers);
-
     return config;
+}, (error) => {
+    return Promise.reject(error);
 });
-
 
 export default api;

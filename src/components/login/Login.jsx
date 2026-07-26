@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { Link,useNavigate } from "react-router-dom";
-import api, { setCsrfToken } from "../../api/api";
-import "../signup/Signup.css"
+import { Link, useNavigate } from "react-router-dom";
+import api from "../../api/api"; // Removed setCsrfToken import
+import "../signup/Signup.css";
 
 function Login() {
-
   const [form, setForm] = useState({
     mblNo: "",
     pass: ""
   });
 
   const navigate = useNavigate();
-  const [error,setError] = useState("");
-  const [success,setSuccess] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   const handleChange = (e) => {
     const updatedForm = {
@@ -21,38 +20,40 @@ function Login() {
     };
     setForm(updatedForm);
 
-    if(updatedForm.mblNo === "" || updatedForm.pass === ""){
-      setError("Please fill all the fields")
+    if (updatedForm.mblNo === "" || updatedForm.pass === "") {
+      setError("Please fill all the fields");
       return;
     }
-    if(updatedForm.pass.length<8){
-      setError("pass must be at least 8 characters long");
+    if (updatedForm.pass.length < 8) {
+      setError("Password must be at least 8 characters long");
       return;
     }
     setError("");
   };
 
-
-  const handleSubmit = async(e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (!form.mblNo || !form.pass) {
+      setError("Please fill all the fields");
+      return;
+    }
+
     try {
-      const res = await api.post("/auth/login",
-        form,
-        {
-          headers: {
-            "X-Client-Type": "web"
-          }
-        });
+      const res = await api.post("/auth/login", form, {
+        headers: {
+          "X-Client-Type": "web"
+        }
+      });
+
       if (res.status === 200 || res.status === 201) {
-        const csrf = await api.get("/auth/csrf");
-        setCsrfToken(csrf.data.token);
         setSuccess(true);
         setTimeout(() => {
-             navigate("/home");
+          navigate("/home");
         }, 1200);
       }
-    }catch (error) {
-      setError(error.response?.data?.message || error.message);
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Login failed");
     }
   };
 
@@ -85,9 +86,7 @@ function Login() {
           onChange={handleChange}
         />
         <span className="error_alert">{error}</span>
-        <button type="submit">
-          Login
-        </button>
+        <button type="submit">Login</button>
         <p className="redirect-link">
           Don't have an account? <Link to="/signup">Sign Up</Link>
         </p>
