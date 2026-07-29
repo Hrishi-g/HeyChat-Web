@@ -63,6 +63,13 @@
     box-shadow: 0 6px 12px rgba(124, 77, 255, 0.3);
 }
 
+.signup-card button:disabled {
+    background: #A5B4FC;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
 .error_alert {
     color: #e53e3e;
     font-size: 14px;
@@ -74,6 +81,51 @@
     color: #718096;
     font-size: 15px;
     margin: 8px 0 0 0;
+}
+
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+    display: flex;
+}
+
+.password-input-wrapper input {
+    width: 100%;
+    padding-right: 48px !important;
+}
+
+.signup-card .password-toggle-btn {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+    width: auto !important;
+    height: auto !important;
+}
+
+.signup-card .password-toggle-btn:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+/* Hide spinner arrows for number inputs (Mobile Number) */
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+input[type=number] {
+    -moz-appearance: textfield;
 }
 
 .redirect-link {
