@@ -3,17 +3,19 @@ import axios from "axios";
 const api = axios.create({
     baseURL: import.meta.env.VITE_BE_HTTP_URL,
     withCredentials: true,
+    xsrfCookieName: "XSRF-TOKEN", 
+    xsrfHeaderName: "X-XSRF-TOKEN"
 });
 
-// Always extracts the latest XSRF-TOKEN stored in browser cookies
-function getCsrfTokenFromCookie() {
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; XSRF-TOKEN=`);
-    if (parts.length === 2) {
-        return decodeURIComponent(parts.pop().split(';').shift());
+
+
+const getCsrfTokenFromCookie = () => {
+    const match = document.cookie.match(new RegExp('(^| )XSRF-TOKEN=([^;]+)'));
+    if (match) {
+        return decodeURIComponent(match[2]);
     }
     return null;
-}
+};
 
 api.interceptors.request.use((config) => {
     const method = config.method?.toLowerCase();

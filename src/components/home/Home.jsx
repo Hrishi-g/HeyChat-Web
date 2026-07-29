@@ -28,10 +28,6 @@ function Home() {
     }, [selectedUser]);
 
     useEffect(() => {
-        console.log("searchResult changed:", searchResult);
-    }, [searchResult]);
-
-    useEffect(() => {
         const timer = setTimeout(() => {
             chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
         }, 80);
@@ -49,18 +45,15 @@ function Home() {
                     navigate("/");
                     return;
                 }
-                console.log("Me res data: ", meRes.data);
                 setMyMobileNo(meRes.data.mblNo);
                 setMyName(meRes.data.name);
                 myMobileNoRef.current = meRes.data.mblNo;
-                console.log("My mobile number:", meRes.data.mblNo);
 
                 // 1. Fetch all user chats first
                 try {
                     const chatRes = await api.get("/user/allHomeChats");
                     const sortedChats = (chatRes.data || []).sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
                     setChats(sortedChats);
-                    console.log("Loaded home chats:", sortedChats);
                 } catch (chatErr) {
                     console.error("Failed to load initial chats:", chatErr);
                 }
@@ -68,7 +61,6 @@ function Home() {
                 // 2. Fetch the one-time ticket
                 const res = await api.post("/secure/ws-ticket");
                 const ticket = res.data;
-                console.log("One-time ticket acquired:", ticket);
 
                 // 3. Open WebSocket connection
                 const ws = new WebSocket(`${import.meta.env.VITE_BE_WS_URL}/chat?ticket=${ticket}`);
@@ -79,7 +71,6 @@ function Home() {
                 };
 
                 ws.onmessage = (event) => {
-                    console.log("Received WebSocket message:", event.data);
                     try {
                         const data = JSON.parse(event.data);
                         if (data.type === "CHAT") {
@@ -197,7 +188,6 @@ function Home() {
 
         return () => {
             if (socketRef.current) {
-                console.log("Closing WebSocket connection on unmount");
                 socketRef.current.close();
             }
         };
@@ -210,7 +200,6 @@ function Home() {
     const executeLogout = async () => {
         try {
             if (socketRef.current) {
-                console.log("Closing WebSocket connection on logout");
                 socketRef.current.close();
             }
             await api.post("/auth/logout");
@@ -305,7 +294,7 @@ function Home() {
             });
             setMessages(res.data);
         } catch (err) {
-            console.log(err);
+            console.error(err);
         }
     };
     
