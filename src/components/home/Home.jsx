@@ -429,7 +429,7 @@ function Home() {
                                         {(searchResult.name || "").charAt(0).toUpperCase()}
                                     </div>
                                     <div className="search-user-info">
-                                        <h3>{searchResult.name}</h3>
+                                        <h3>{searchResult.name}{searchResult.mblNo === myMobileNo ? " (self)" : ""}</h3>
                                         <p>{searchResult.mblNo}</p>
                                     </div>
                                 </div>
@@ -493,7 +493,7 @@ function Home() {
                                         {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
                                         <div className="online-dot"></div>
                                     </div>
-                                    <span className="recent-name">{chat.chatUserName || chat.chatUser}</span>
+                                    <span className="recent-name">{chat.chatUserName || chat.chatUser}{chat.chatUser === myMobileNo ? " (self)" : ""}</span>
                                 </div>
                             ))}
                         </div>
@@ -521,7 +521,7 @@ function Home() {
                                     <div className="msg-info">
                                         <div className="top-row">
                                             <span className="user-name">
-                                                {chat.chatUserName || chat.chatUser}
+                                                {chat.chatUserName || chat.chatUser}{chat.chatUser === myMobileNo ? " (self)" : ""}
                                             </span>
                                             <span className="msg-time">
                                                 {formatLastMessageTime(chat.lastMessageTime)}
@@ -546,7 +546,7 @@ function Home() {
                                 <button className="chat-back-btn" onClick={() => setSelectedUser(null)} title="Back to Chats">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                                 </button>
-                                <h2>{selectedUserNameMOb}</h2>
+                                <h2>{selectedUserNameMOb}{selectedUser === myMobileNo ? " (self)" : ""}</h2>
                             </div>
                             <div className="chat-body">
                                 {(() => {
