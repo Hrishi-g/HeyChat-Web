@@ -11,6 +11,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
     const [typedMsg, setTypedMsg] = useState("");
     const [searchMob, setSearchMob] = useState("");
     const [searchResult, setSearchResult] = useState(null);
+    const [onlineUsers, setOnlineUsers] = useState(new Set());
 
     const selectedUserRef = useRef(null);
     const myMobileNoRef = useRef(myMobileNo);
@@ -39,20 +40,28 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
     useEffect(() => {
         if (!myMobileNo) return; // Wait for mobile number
 
+        let isMounted = true;
+        let pingInterval;
+        let reconnectTimeout;
+
         const establishWsConnection = async () => {
             try {
                 // 1. Fetch all user chats first
                 try {
                     const chatRes = await api.get("/user/allHomeChats");
                     const sortedChats = (chatRes.data || []).sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
-                    setChats(sortedChats);
+                    if (isMounted) setChats(sortedChats);
                 } catch (chatErr) {
                     console.error("Failed to load initial chats:", chatErr);
                 }
 
+                if (!isMounted) return;
+
                 // 2. Fetch the one-time ticket
                 const res = await api.post("/secure/ws-ticket");
                 const ticket = res.data;
+
+                if (!isMounted) return;
 
                 // 3. Open WebSocket connection
                 const ws = new WebSocket(`${import.meta.env.VITE_BE_WS_URL}/chat?ticket=${ticket}`);
@@ -60,6 +69,17 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
 
                 ws.onopen = () => {
                     console.log("WebSocket connection established successfully");
+                    // Heartbeat ping every 25 seconds to prevent idle timeout
+                    pingInterval = setInterval(() => {
+                        if (ws.readyState === WebSocket.OPEN) {
+                            ws.send(JSON.stringify({
+                                type: "PING",
+                                sender: myMobileNoRef.current,
+                                receiver: myMobileNoRef.current,
+                                message: "ping"
+                            }));
+                        }
+                    }, 25000);
                 };
 
                 ws.onmessage = (event) => {
@@ -158,6 +178,22 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                         : c
                                 )
                             );
+                        } else if (data.type === "ONLINE_USERS_LIST") {
+                            if (isMounted) {
+                                setOnlineUsers(new Set(data.users));
+                            }
+                        } else if (data.type === "USER_STATUS") {
+                            if (isMounted) {
+                                setOnlineUsers((prev) => {
+                                    const next = new Set(prev);
+                                    if (data.status === "ONLINE") {
+                                        next.add(data.user);
+                                    } else {
+                                        next.delete(data.user);
+                                    }
+                                    return next;
+                                });
+                            }
                         }
                     } catch (e) {
                         console.error("Error parsing WebSocket message:", e);
@@ -170,15 +206,31 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
 
                 ws.onclose = (event) => {
                     console.log("WebSocket connection closed:", event);
+                    if (pingInterval) clearInterval(pingInterval);
+                    if (isMounted) {
+                        setOnlineUsers(new Set());
+                        console.log("WebSocket connection lost. Reconnecting in 3 seconds...");
+                        reconnectTimeout = setTimeout(() => {
+                            establishWsConnection();
+                        }, 3000);
+                    }
                 };
             } catch (err) {
                 console.error("Failed to load chats or establish WebSocket connection:", err);
+                if (isMounted) {
+                    reconnectTimeout = setTimeout(() => {
+                        establishWsConnection();
+                    }, 5000);
+                }
             }
         };
 
         establishWsConnection();
 
         return () => {
+            isMounted = false;
+            if (pingInterval) clearInterval(pingInterval);
+            if (reconnectTimeout) clearTimeout(reconnectTimeout);
             if (socketRef.current) {
                 socketRef.current.close();
             }
@@ -413,7 +465,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                 <div className="recent-avatar-item" key={id} onClick={() => getChats(chat) & setselectedUserNameMOb(chat.chatUserName || chat.chatUser)}>
                                     <div className="recent-avatar">
                                         {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
-                                        <div className="online-dot"></div>
+                                        <div className={`online-dot ${onlineUsers.has(chat.chatUser) ? "online" : "offline"}`}></div>
                                     </div>
                                     <span className="recent-name">{chat.chatUserName || chat.chatUser}{chat.chatUser === myMobileNo ? " (self)" : ""}</span>
                                 </div>
@@ -438,7 +490,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                 <div className={`msg-container ${selectedUser === chat.chatUser ? "active" : ""}`} key={id} onClick={() => getChats(chat) & setselectedUserNameMOb(chat.chatUserName || chat.chatUser)}>
                                     <div className="user-img">
                                         {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
-                                        <div className="online-dot"></div>
+                                        <div className={`online-dot ${onlineUsers.has(chat.chatUser) ? "online" : "offline"}`}></div>
                                     </div>
                                     <div className="msg-info">
                                         <div className="top-row">

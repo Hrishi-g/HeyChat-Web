@@ -105,6 +105,13 @@
     position: absolute;
     bottom: 0px;
     right: 0px;
+    transition: background-color 0.3s ease;
+}
+.online-dot.online {
+    background-color: #2DCA73;
+}
+.online-dot.offline {
+    background-color: #FF4D4F;
 }
 .recent-name {
     font-size: 12px;
