@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
   <defs>
-    <!-- Primary Brand Gradient using #622FF4 -->
+    <!-- Primary Brand Gradient using #FFBF00 -->
     <linearGradient id="brandGradient" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#7B42FF" />
-      <stop offset="50%" stop-color="#622FF4" />
+      <stop offset="50%" stop-color="#FFBF00" />
       <stop offset="100%" stop-color="#4714C4" />
     </linearGradient>
 
     <!-- Vibrant Secondary Accent -->
     <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#9161FF" />
-      <stop offset="100%" stop-color="#622FF4" />
+      <stop offset="100%" stop-color="#FFBF00" />
     </linearGradient>
 
     <!-- Soft Drop Shadow -->
@@ -31,12 +31,12 @@
     <path d="M 80 100 H 200 A 30 30 0 0 1 230 130 V 170 A 30 30 0 0 1 200 200 H 170 L 140 220 V 200 H 80 A 30 30 0 0 1 50 170 V 130 A 30 30 0 0 1 80 100 Z" fill="url(#accentGradient)" opacity="0.90" />
 
     <!-- Sanskrit Shirorekha (Top Connecting Bar Accent) -->
-    <rect x="52" y="70" width="116" height="8" rx="4" fill="#622FF4" />
+    <rect x="52" y="70" width="116" height="8" rx="4" fill="#FFBF00" />
 
     <!-- Interactive Chat Nodes -->
-    <circle cx="70" cy="112" r="8" fill="#622FF4" />
-    <circle cx="110" cy="112" r="8" fill="#622FF4" />
-    <circle cx="150" cy="112" r="8" fill="#622FF4" />
+    <circle cx="70" cy="112" r="8" fill="#FFBF00" />
+    <circle cx="110" cy="112" r="8" fill="#FFBF00" />
+    <circle cx="150" cy="112" r="8" fill="#FFBF00" />
   </g>
 
   <!-- Brand Typography -->

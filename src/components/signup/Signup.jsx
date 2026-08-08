@@ -152,6 +152,10 @@ function Signup() {
             </div>
           </div>
         )}
+        <div className="auth-brand-header">
+          <img src="/logo.png" alt="Sampark Logo" className="auth-logo" />
+          <h1 className="auth-brand-name">Sampark</h1>
+        </div>
         <h2>Create Account</h2>
         {successMsg && !otpSent && <div className="success-message">{successMsg}</div>}
         <input

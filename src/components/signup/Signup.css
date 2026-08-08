@@ -1,3 +1,30 @@
+/* Brand Header styling on Auth Screens */
+.auth-brand-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    width: 100%;
+}
+
+.auth-logo {
+    width: 56px;
+    height: 56px;
+    object-fit: contain;
+    border-radius: 14px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.auth-brand-name {
+    font-size: 24px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+    font-family: 'Outfit', sans-serif;
+    letter-spacing: -0.6px;
+}
+
 .signup-container {
     height: 100vh;
     width: 100%;
@@ -59,12 +86,12 @@
 }
 
 .signup-card button:hover {
-    background: #622FF4;
+    background: #FFBF00;
     box-shadow: 0 6px 12px rgba(124, 77, 255, 0.3);
 }
 
 .signup-card button:disabled {
-    background: #A5B4FC;
+    background: #FFD580;
     color: rgba(255, 255, 255, 0.85);
     cursor: not-allowed;
     box-shadow: none;

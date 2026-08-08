@@ -3,14 +3,14 @@
     <!-- Primary Brand Gradient -->
     <linearGradient id="primaryGradient" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#7C46FF" />
-      <stop offset="60%" stop-color="#622FF4" />
+      <stop offset="60%" stop-color="#FFBF00" />
       <stop offset="100%" stop-color="#4613C2" />
     </linearGradient>
 
     <!-- Overlay Accent Gradient -->
     <linearGradient id="accentGradient" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#9364FF" />
-      <stop offset="100%" stop-color="#622FF4" />
+      <stop offset="100%" stop-color="#FFBF00" />
     </linearGradient>
 
     <!-- Soft Drop Shadow -->
@@ -31,11 +31,11 @@
     <path d="M 90 100 H 230 A 35 35 0 0 1 265 135 V 185 A 35 35 0 0 1 230 220 H 195 L 160 245 V 220 H 90 A 35 35 0 0 1 55 185 V 135 A 35 35 0 0 1 90 100 Z" fill="url(#accentGradient)" opacity="0.92" />
 
     <!-- Devanagari Shirorekha Accent (Top Bar Connection) -->
-    <rect x="58" y="65" width="144" height="10" rx="5" fill="#622FF4" />
+    <rect x="58" y="65" width="144" height="10" rx="5" fill="#FFBF00" />
 
     <!-- Message Connection Dots -->
-    <circle cx="80" cy="115" r="10" fill="#622FF4" />
-    <circle cx="130" cy="115" r="10" fill="#622FF4" />
-    <circle cx="180" cy="115" r="10" fill="#622FF4" />
+    <circle cx="80" cy="115" r="10" fill="#FFBF00" />
+    <circle cx="130" cy="115" r="10" fill="#FFBF00" />
+    <circle cx="180" cy="115" r="10" fill="#FFBF00" />
   </g>
 </svg>

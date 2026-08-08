@@ -439,7 +439,10 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange, onLogo
                 <div className="home-left">
                     {/* Top App Header with Logo */}
                     <div className="chats-app-logo-header">
-                        <h1>Sampark</h1>
+                        <h1>
+                            <img src="/logo.png" alt="Logo" className="chats-app-logo" />
+                            Sampark
+                        </h1>
                         <div className="chats-app-logo-actions" style={{ position: 'relative' }}>
                             <span className="logo-action-dot-menu" onClick={() => setShowMenu(!showMenu)} style={{ cursor: 'pointer', display: 'flex' }}>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
