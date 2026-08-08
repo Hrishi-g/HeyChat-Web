@@ -50,12 +50,16 @@ function Home() {
 
     return (
         <div className={`home-container ${isChatOpen && currentView === "chats" ? "chat-open" : ""}`}>
+            <div className="mesh-bg-container">
+                <div className="mesh-blob mesh-blob-1"></div>
+                <div className="mesh-blob mesh-blob-2"></div>
+                <div className="mesh-blob mesh-blob-3"></div>
+            </div>
             <Sidebar 
                 userProfile={userProfile}
                 currentView={currentView}
                 setCurrentView={setCurrentView}
                 onProfileClick={handleProfileClick}
-                onLogout={handleLogout}
             />
 
             {showLogoutConfirm && (
@@ -83,6 +87,7 @@ function Home() {
                 myMobileNo={userProfile.mblNo}
                 myName={userProfile.name}
                 onChatOpenChange={setIsChatOpen}
+                onLogout={handleLogout}
             />
 
             {currentView === "profile" && (
@@ -90,6 +95,7 @@ function Home() {
                     userProfile={userProfile} 
                     setUserProfile={setUserProfile} 
                     setCurrentView={setCurrentView}
+                    onLogout={handleLogout}
                 />
             )}
         </div>

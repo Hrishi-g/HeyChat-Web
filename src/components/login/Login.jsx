@@ -253,7 +253,7 @@ function Login() {
                       cx="45"
                       cy="45"
                       r={radius}
-                      stroke="#7C4DFF"
+                      stroke="##FF4D4F"
                       strokeWidth="5"
                       fill="transparent"
                       strokeDasharray={circumference}

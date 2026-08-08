@@ -2,8 +2,8 @@ html,body{
     margin: 0;
     padding: 0;
     height: 100%;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background-color: #F8FAFB;
+    font-family: 'Outfit', 'Inter', -apple-system, sans-serif;
+    background-color: #F4F6FA;
 }
 *{
        box-sizing: border-box; 
@@ -14,7 +14,9 @@ html,body{
     display: flex;
     flex-direction: row;
     overflow: hidden;
-    background-color: #F8FAFB;
+    background: transparent;
+    position: relative;
+    z-index: 1;
 }
 
 /* Logout confirmation modal styles */
@@ -140,17 +142,29 @@ html,body{
 
 /* Mobile responsive layout */
 @media (max-width: 700px) {
+    .home-container {
+        flex-direction: row; /* Keep standard flow since sidebar is fixed */
+    }
+
+    /* Profile Page positioning on mobile */
+    .profile-page-wrapper {
+        width: 100% !important;
+        height: 100vh !important;
+        padding-bottom: 96px !important;
+    }
+
     /* Not chat-open: show app-sidebar & home-left, hide home-right */
     .home-container:not(.chat-open) .app-sidebar {
-        display: flex;
-        width: 60px;
+        display: flex !important;
     }
     .home-container:not(.chat-open) .left-right-container {
-        width: calc(100% - 60px);
+        width: 100% !important;
+        height: 100% !important;
     }
     .home-container:not(.chat-open) .home-left {
-        width: 100%;
-        flex: 1;
+        width: 100% !important;
+        height: 100% !important;
+        flex: 1 !important;
     }
     .home-container:not(.chat-open) .home-right {
         display: none !important;
@@ -164,13 +178,12 @@ html,body{
         display: none !important;
     }
     .home-container.chat-open .left-right-container {
-        width: 100%;
+        width: 100% !important;
+        height: 100% !important;
     }
     .home-container.chat-open .home-right {
-        width: 100%;
+        width: 100% !important;
+        height: 100% !important;
         display: flex !important;
     }
-
-    /* Slightly wider message bubble space on mobile */
-
 }

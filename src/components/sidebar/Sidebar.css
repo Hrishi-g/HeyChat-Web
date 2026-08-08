@@ -1,74 +1,174 @@
 .app-sidebar {
-    width: 70px;
+    width: 96px;
     height: 100vh;
-    background-color: #FFFFFF;
-    border-right: 1px solid #E4E8EE;
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-right: 1px solid rgba(255, 255, 255, 0.4);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
     align-items: center;
-    padding: 24px 0;
+    padding: 32px 0;
     flex-shrink: 0;
+    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.02);
+    z-index: 10;
 }
 
-.sidebar-top-icons, .sidebar-bottom-icons {
+.sidebar-nav-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 24px;
+    gap: 28px;
     width: 100%;
 }
 
-.sidebar-profile-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background-color: #7C4DFF;
+.sidebar-icon-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    color: var(--oneui-text-secondary);
+}
+
+.sidebar-icon-wrapper svg {
+    width: 24px;
+    height: 24px;
+    transition: transform 0.25s ease;
+}
+
+.sidebar-icon-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: -0.1px;
+}
+
+.sidebar-icon-wrapper:hover {
+    background-color: rgba(255, 108, 55, 0.06);
+    color: var(--oneui-primary);
+}
+
+.sidebar-icon-wrapper:hover svg {
+    transform: scale(1.08);
+}
+
+.sidebar-icon-wrapper.active {
+    background-color: var(--oneui-primary);
     color: #FFFFFF;
-    font-weight: 700;
+    box-shadow: 0 8px 16px rgba(255, 108, 55, 0.25);
+}
+
+/* Sidebar Profile Avatar Wrapper */
+.sidebar-profile-avatar-wrapper {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 18px;
     position: relative;
-    margin-bottom: 8px;
-    box-shadow: 0 4px 8px rgba(124, 77, 255, 0.2);
+    background-color: var(--oneui-primary-light);
+    color: var(--oneui-primary);
+    font-weight: 700;
+    font-size: 11px;
+    border: 1px solid #FFFFFF;
+    overflow: visible !important; /* Ensure the dot is never clipped */
+}
+
+.sidebar-profile-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
 }
 
 .online-dot-sidebar {
-    width: 12px;
-    height: 12px;
-    background-color: #2DCA73;
-    border: 2px solid #FFFFFF;
+    width: 10px;
+    height: 10px;
+    background-color: var(--oneui-success);
+    border: 1.5px solid #FFFFFF;
     border-radius: 50%;
     position: absolute;
-    bottom: -2px;
-    right: -2px;
+    bottom: -1px;
+    right: -1px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    z-index: 10;
 }
 
-.sidebar-icon {
-    width: 44px;
-    height: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #8C9BA5;
-    cursor: pointer;
-    border-radius: 12px;
-    transition: all 0.2s ease;
+.sidebar-icon-wrapper.active .sidebar-profile-avatar-wrapper {
+    border-color: rgba(255,255,255,0.4);
 }
 
-.sidebar-icon svg {
-    width: 22px;
-    height: 22px;
-}
+/* Mobile responsive layout overrides */
+@media (max-width: 700px) {
+    .app-sidebar {
+        flex-direction: row !important;
+        width: calc(100% - 32px) !important;
+        max-width: 320px !important;
+        height: 60px !important;
+        padding: 4px 6px !important;
+        border: 1px solid rgba(0, 0, 0, 0.08) !important;
+        background: rgba(255, 255, 255, 0.75) !important;
+        backdrop-filter: blur(20px) !important;
+        -webkit-backdrop-filter: blur(20px) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+        position: fixed !important;
+        bottom: 16px !important;
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        border-radius: 99px !important;
+        justify-content: center !important;
+        align-items: center !important;
+    }
 
-.sidebar-icon:hover {
-    background-color: #F3F5F7;
-    color: #7C4DFF;
-}
+    .sidebar-nav-container {
+        flex-direction: row !important;
+        width: 100% !important;
+        height: 100% !important;
+        gap: 6px !important;
+        justify-content: space-between !important;
+    }
 
-.sidebar-icon.active {
-    background-color: #F1EDFE;
-    color: #7C4DFF;
+    .sidebar-icon-wrapper {
+        flex: 1 !important;
+        flex-direction: column !important;
+        gap: 2px !important;
+        height: 48px !important;
+        border-radius: 99px !important; /* Capsule/Pill tab shape */
+        width: auto !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--oneui-text-secondary) !important;
+        padding: 4px 0 !important;
+    }
+
+    .sidebar-icon-wrapper svg {
+        width: 20px !important;
+        height: 20px !important;
+    }
+
+    .sidebar-icon-label {
+        font-size: 10.5px !important;
+        font-weight: 600 !important;
+    }
+
+    /* Active pill tab in floating bottom navigation bar */
+    .sidebar-icon-wrapper.active {
+        background-color: rgba(255, 108, 55, 0.12) !important;
+        color: var(--oneui-primary) !important;
+        box-shadow: none !important;
+    }
+
+    .sidebar-profile-avatar-wrapper {
+        width: 22px !important;
+        height: 22px !important;
+        font-size: 9px !important;
+    }
 }

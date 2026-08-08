@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import api from "../../api/api";
 import "./ChatContainer.css";
 
-function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
+function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange, onLogout }) {
     const [selectedUser, setSelectedUser] = useState(null);
     const [selectedUserNameMOb, setselectedUserNameMOb] = useState(null);
     const [messages, setMessages] = useState([]);
@@ -12,6 +12,9 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
     const [searchMob, setSearchMob] = useState("");
     const [searchResult, setSearchResult] = useState(null);
     const [onlineUsers, setOnlineUsers] = useState(new Set());
+    const [chatTab, setChatTab] = useState("all");
+    const [showRecentPopup, setShowRecentPopup] = useState(false);
+    const [showMenu, setShowMenu] = useState(false);
 
     const selectedUserRef = useRef(null);
     const myMobileNoRef = useRef(myMobileNo);
@@ -149,16 +152,14 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                     // In case this is a new message from a new contact not yet in home chats list
                                     updatedChat = {
                                         chatUser: otherUser,
-                                        chatUserName: otherUser,
+                                        chatUserName: data.sender === myMobileNoRef.current ? selectedUserNameMOb || otherUser : data.sender,
                                         lastMsg: data.message,
                                         lastMessageTime: data.timeStamp,
                                         status: data.status
                                     };
-                                    remainingChats = prevChats;
+                                    remainingChats = [...prevChats];
                                 }
-
-                                const newChats = [updatedChat, ...remainingChats];
-                                return newChats.sort((a, b) => new Date(b.lastMessageTime) - new Date(a.lastMessageTime));
+                                return [updatedChat, ...remainingChats];
                             });
                         } else if (data.type === "STATUS_UPDATE") {
                             const activeUser = selectedUserRef.current;
@@ -178,50 +179,27 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                         : c
                                 )
                             );
-                        } else if (data.type === "ONLINE_USERS_LIST") {
-                            if (isMounted) {
-                                setOnlineUsers(new Set(data.users));
-                            }
-                        } else if (data.type === "USER_STATUS") {
-                            if (isMounted) {
-                                setOnlineUsers((prev) => {
-                                    const next = new Set(prev);
-                                    if (data.status === "ONLINE") {
-                                        next.add(data.user);
-                                    } else {
-                                        next.delete(data.user);
-                                    }
-                                    return next;
-                                });
-                            }
+                        } else if (data.type === "ONLINE_STATUS") {
+                            if (isMounted) setOnlineUsers(new Set(data.onlineUsers || []));
                         }
-                    } catch (e) {
-                        console.error("Error parsing WebSocket message:", e);
+                    } catch (err) {
+                        console.error("Error parsing WS message:", err);
                     }
                 };
 
-                ws.onerror = (error) => {
-                    console.error("WebSocket error:", error);
-                };
-
-                ws.onclose = (event) => {
-                    console.log("WebSocket connection closed:", event);
+                ws.onclose = () => {
+                    console.log("WebSocket connection closed, scheduling reconnect...");
                     if (pingInterval) clearInterval(pingInterval);
-                    if (isMounted) {
-                        setOnlineUsers(new Set());
-                        console.log("WebSocket connection lost. Reconnecting in 3 seconds...");
-                        reconnectTimeout = setTimeout(() => {
-                            establishWsConnection();
-                        }, 3000);
-                    }
+                    if (isMounted) reconnectTimeout = setTimeout(establishWsConnection, 3000);
                 };
+
+                ws.onerror = (err) => {
+                    console.error("WebSocket error:", err);
+                };
+
             } catch (err) {
-                console.error("Failed to load chats or establish WebSocket connection:", err);
-                if (isMounted) {
-                    reconnectTimeout = setTimeout(() => {
-                        establishWsConnection();
-                    }, 5000);
-                }
+                console.error("WS ticket retrieval failed:", err);
+                if (isMounted) reconnectTimeout = setTimeout(establishWsConnection, 5000);
             }
         };
 
@@ -229,11 +207,9 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
 
         return () => {
             isMounted = false;
+            if (socketRef.current) socketRef.current.close();
             if (pingInterval) clearInterval(pingInterval);
             if (reconnectTimeout) clearTimeout(reconnectTimeout);
-            if (socketRef.current) {
-                socketRef.current.close();
-            }
         };
     }, [myMobileNo]);
 
@@ -305,76 +281,86 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
     };
 
     const getChats = async (chat) => {
-        setSelectedUser(chat.chatUser);
-        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-            socketRef.current.send(JSON.stringify({
-                type: "READ",
-                sender: myMobileNo,
-                receiver: chat.chatUser
-            }));
-        }
         try {
+            setSelectedUser(chat.chatUser);
+            setselectedUserNameMOb(chat.chatUserName || chat.chatUser);
+            
+            // Mark as read in UI instantly
+            setChats((prevChats) =>
+                prevChats.map((c) => (c.chatUser === chat.chatUser ? { ...c, status: "READ" } : c))
+            );
+
+            // Send READ event through WebSocket
+            if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+                socketRef.current.send(JSON.stringify({
+                    type: "READ",
+                    sender: myMobileNo,
+                    receiver: chat.chatUser
+                }));
+            }
+
             const res = await api.post("/user/chats", {
                 receiver: chat.chatUser
             });
             setMessages(res.data);
         } catch (err) {
-            console.error(err);
+            console.error("Failed to load chat history:", err);
         }
     };
     
-    const handleKeyDown = (e) => {
-        if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            sendMessage();
-        }
-    };
-
     const sendMessage = (e) => {
-        if (e) e.preventDefault();
-        const cleanMsg = typedMsg.trim();
-        if (!cleanMsg || !selectedUser) return;
+        e.preventDefault();
+        const cleaned = typedMsg.trim();
+        if (!cleaned || !selectedUser) return;
 
-        if (!socketRef.current || socketRef.current.readyState !== WebSocket.OPEN) {
-            console.error("WebSocket is not open.");
-            alert("Unable to send message. Connection lost. Please refresh or try again later.");
-            return;
-        }
-
-        const payload = {
-            type: "CHAT",
+        const timestampStr = new Date().toISOString();
+        const pendingMsg = {
             sender: myMobileNo,
             receiver: selectedUser,
-            message: cleanMsg
-        };
-
-        // Optimistically append local pending message
-        const localMsg = {
-            sender: myMobileNo,
-            receiver: selectedUser,
-            msg: cleanMsg,
-            sentTime: new Date().toISOString(),
+            msg: cleaned,
+            sentTime: timestampStr,
             status: "PENDING"
         };
-        setMessages((prev) => [...prev, localMsg]);
 
-        socketRef.current.send(JSON.stringify(payload));
+        // Instantly append to message state
+        setMessages((prev) => [...prev, pendingMsg]);
+
+        // Send via WebSocket
+        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+            socketRef.current.send(JSON.stringify({
+                type: "CHAT",
+                sender: myMobileNo,
+                receiver: selectedUser,
+                message: cleaned
+            }));
+        } else {
+            console.error("WebSocket is not connected, message not sent");
+        }
+
         setTypedMsg("");
         if (textareaRef.current) {
             textareaRef.current.style.height = "auto";
         }
     };
 
+    const handleKeyDown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            sendMessage(e);
+        }
+    };
+
     const searchNewUser = async (e) => {
-        if(e) e.preventDefault();
-        if (!searchMob.trim()) return;
+        if (e) e.preventDefault();
+        const target = searchMob.trim();
+        if (!target) return;
+
         try {
             const res = await api.post("/user/getNewUser", {
-                receiver: searchMob
+                receiver: target
             });
             setSearchResult(res.data || { notFound: true });
         } catch (err) {
-            console.error("Search error:", err);
+            console.error("Search failed:", err);
             setSearchResult({ notFound: true });
         }
     };
@@ -394,8 +380,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                 };
                 setChats((prev) => [newChat, ...prev]);
             }
-            
-            // Select this user and fetch chats
+
             setSelectedUser(user.mblNo);
             setselectedUserNameMOb(user.name);
             
@@ -416,7 +401,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
             {searchResult && (
                 <div className="searchUser-overlay" onClick={() => setSearchResult(null)}>
                     <div className="searchUser-card" onClick={(e) => e.stopPropagation()}>
-                        {searchResult.mblNo ? (
+                        {!searchResult.notFound ? (
                             <>
                                 <div className="search-profile-header">
                                     <div className="search-avatar">
@@ -452,31 +437,61 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
 
             <div className="left-right-container" style={{ display: isVisible ? 'flex' : 'none' }}>
                 <div className="home-left">
-                    {/* Recent Chats Horizontal Section */}
-                    <div className="recent-chats-container">
-                        <div className="recent-chats-header">
-                            <h3>Recent Chats</h3>
-                            <span className="menu-dots-icon">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+                    {/* Top App Header with Logo */}
+                    <div className="chats-app-logo-header">
+                        <h1>Sampark</h1>
+                        <div className="chats-app-logo-actions" style={{ position: 'relative' }}>
+                            <span className="logo-action-dot-menu" onClick={() => setShowMenu(!showMenu)} style={{ cursor: 'pointer', display: 'flex' }}>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
                             </span>
-                        </div>
-                        <div className="recent-chats-avatars">
-                            {chats.slice(0, 5).map((chat, id) => (
-                                <div className="recent-avatar-item" key={id} onClick={() => getChats(chat) & setselectedUserNameMOb(chat.chatUserName || chat.chatUser)}>
-                                    <div className="recent-avatar">
-                                        {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
-                                        <div className={`online-dot ${onlineUsers.has(chat.chatUser) ? "online" : "offline"}`}></div>
-                                    </div>
-                                    <span className="recent-name">{chat.chatUserName || chat.chatUser}{chat.chatUser === myMobileNo ? " (self)" : ""}</span>
+                            {showMenu && (
+                                <div className="chats-menu-dropdown">
+                                    <button className="menu-dropdown-item logout" onClick={() => onLogout() & setShowMenu(false)}>
+                                        🚪 Log Out
+                                    </button>
                                 </div>
-                            ))}
+                            )}
                         </div>
+                    </div>
+
+                    {/* Floating Pill Segmented Control */}
+                    <div className="segmented-control-container">
+                        <button className={`segmented-btn-pill ${chatTab === 'all' ? 'active' : ''}`} onClick={() => setChatTab('all')}>All</button>
+                        <button className={`segmented-btn-pill ${chatTab === 'unread' ? 'active' : ''}`} onClick={() => setChatTab('unread')}>Unread</button>
+                        <button className={`segmented-btn-pill ${chatTab === 'online' ? 'active' : ''}`} onClick={() => setChatTab('online')}>Online</button>
                     </div>
 
                     {/* All Chats Section */}
                     <div className="all-chats-section">
                         <div className="all-chats-header">
-                            <h3>All Chats</h3>
+                            <div className="all-chats-header-top">
+                                <h3>All Chats</h3>
+                                <button className={`recent-chats-toggle-btn ${showRecentPopup ? 'active' : ''}`} onClick={() => setShowRecentPopup(!showRecentPopup)} title="Recent Chats">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    <span>Recents</span>
+                                </button>
+                            </div>
+                            
+                            {showRecentPopup && (
+                                <div className="recent-popup-card">
+                                    <div className="recent-popup-header">
+                                        <h4>Recent Chats</h4>
+                                    </div>
+                                    <div className="recent-popup-avatars">
+                                        {chats.slice(0, 5).map((chat, id) => (
+                                            <div className="recent-popup-avatar-item" key={id} onClick={() => getChats(chat) & setselectedUserNameMOb(chat.chatUserName || chat.chatUser) & setShowRecentPopup(false)}>
+                                                <div className="recent-popup-avatar">
+                                                    {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
+                                                    <div className={`online-dot ${onlineUsers.has(chat.chatUser) || chat.chatUser === myMobileNo ? "online" : "offline"}`}></div>
+                                                </div>
+                                                <span className="recent-popup-name">{chat.chatUserName || chat.chatUser}</span>
+                                            </div>
+                                        ))}
+                                        {chats.length === 0 && <p className="no-recents-text">No recent chats</p>}
+                                    </div>
+                                </div>
+                            )}
+
                             <form className="sidebar-search-form" onSubmit={(e) => searchNewUser(e)}>
                                 <input type="search" placeholder="Search number..." value={searchMob}
                                             onChange={(e) => setSearchMob(e.target.value)}/>
@@ -486,11 +501,15 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                             </form>
                         </div>
                         <div className="chats-list">
-                            {chats.map((chat,id) => (
+                            {chats.filter(chat => {
+                                if (chatTab === "online") return onlineUsers.has(chat.chatUser) || chat.chatUser === myMobileNo;
+                                if (chatTab === "unread") return chat.status !== "READ" && chat.status !== "SEEN";
+                                return true;
+                            }).map((chat,id) => (
                                 <div className={`msg-container ${selectedUser === chat.chatUser ? "active" : ""}`} key={id} onClick={() => getChats(chat) & setselectedUserNameMOb(chat.chatUserName || chat.chatUser)}>
                                     <div className="user-img">
                                         {(chat.chatUserName || chat.chatUser).charAt(0).toUpperCase()}
-                                        <div className={`online-dot ${onlineUsers.has(chat.chatUser) ? "online" : "offline"}`}></div>
+                                        <div className={`online-dot ${onlineUsers.has(chat.chatUser) || chat.chatUser === myMobileNo ? "online" : "offline"}`}></div>
                                     </div>
                                     <div className="msg-info">
                                         <div className="top-row">
@@ -558,7 +577,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                                                             cy="18"
                                                                             r="15.9155"
                                                                             fill="transparent"
-                                                                            stroke="#e0e0e0"
+                                                                            stroke="#ffffffff"
                                                                             strokeWidth="6"
                                                                         />
                                                                         {/* Progress Ring */}
@@ -567,7 +586,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, onChatOpenChange }) {
                                                                             cy="18"
                                                                             r="15.9155"
                                                                             fill="transparent"
-                                                                            stroke="#7C4DFF"
+                                                                            stroke="#D9FF00"
                                                                             strokeWidth="6"
                                                                             strokeDasharray="100"
                                                                             strokeDashoffset={

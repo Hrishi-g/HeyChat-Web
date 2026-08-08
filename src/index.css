@@ -1,1 +1,79 @@
 @import "tailwindcss";
+
+:root {
+  /* One UI & Light Glassmorphism Tokens */
+  --oneui-bg-base: #FFFFFF;
+  --oneui-primary: #FF6C37;
+  --oneui-primary-light: rgba(255, 108, 55, 0.1);
+  --oneui-surface: rgba(245, 247, 250, 0.5);
+  --oneui-surface-hover: rgba(245, 247, 250, 0.85);
+  --oneui-card-border: rgba(0, 0, 0, 0.06);
+  --oneui-text-primary: black;
+  --oneui-text-secondary: black;
+  --oneui-text-muted: #9CA3AF;
+  --oneui-success: #10B981;
+  --oneui-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --oneui-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.04);
+  --oneui-shadow-lg: 0 20px 40px rgba(0, 0, 0, 0.06);
+  --oneui-radius-lg: 32px;
+  --oneui-radius-md: 24px;
+  --oneui-radius-sm: 16px;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Outfit', 'Inter', -apple-system, sans-serif;
+  color: var(--oneui-text-primary);
+  background-color: var(--oneui-bg-base);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Premium Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* Mesh Gradient Backdrop blobs - Hidden to keep background solid white */
+.mesh-bg-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: #FFFFFF;
+  display: none;
+}
+
+@keyframes float-blob-1 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8%, 12%) scale(1.08); }
+  100% { transform: translate(-5%, 5%) scale(0.95); }
+}
+
+@keyframes float-blob-2 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-10%, -8%) scale(0.9); }
+  100% { transform: translate(5%, -15%) scale(1.1); }
+}
+
+@keyframes float-blob-3 {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(12%, -5%) scale(1.15); }
+  100% { transform: translate(-8%, 8%) scale(0.9); }
+}

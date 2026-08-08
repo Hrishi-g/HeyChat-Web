@@ -10,7 +10,7 @@ import axios from 'axios';
 import imageCompression from 'browser-image-compression';
 import DatePicker from './DatePicker';
 
-function Profile({ userProfile, setUserProfile, setCurrentView }) {
+function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [editProfileData, setEditProfileData] = useState({
         name: userProfile?.name || "",
@@ -87,13 +87,18 @@ function Profile({ userProfile, setUserProfile, setCurrentView }) {
             {/* Header Navigation */}
             <div className="profile-app-header">
                 <h2>Profile</h2>
-                {!isEditingProfile ? (
-                    <button className="header-edit-btn" onClick={() => setIsEditingProfile(true)} title="Edit Profile">
-                        <Pencil className="w-4 h-4 text-slate-700" />
+                <div className="profile-header-actions">
+                    {!isEditingProfile ? (
+                        <button className="header-edit-btn" onClick={() => setIsEditingProfile(true)} title="Edit Profile">
+                            <Pencil className="w-4 h-4 text-slate-700" />
+                        </button>
+                    ) : (
+                        <div style={{ height: 40 }} />
+                    )}
+                    <button className="header-logout-btn" onClick={onLogout} title="Log Out">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                     </button>
-                ) : (
-                    <div style={{ width: 40 }} />
-                )}
+                </div>
             </div>
 
             {/* Profile Avatar Card */}
@@ -198,7 +203,7 @@ function Profile({ userProfile, setUserProfile, setCurrentView }) {
                             {isEditingProfile ? (
                                 <div className="custom-dropdown-container">
                                     <div 
-                                        className={`custom-dropdown-trigger ${isGenderOpen ? 'active' : ''}`} 
+                                        className={`custom-dropdown-header ${isGenderOpen ? 'active' : ''}`} 
                                         onClick={() => setIsGenderOpen(!isGenderOpen)}
                                     >
                                         <span>{editProfileData.gender || "Select Gender"}</span>
@@ -207,11 +212,11 @@ function Profile({ userProfile, setUserProfile, setCurrentView }) {
                                     {isGenderOpen && (
                                         <>
                                             <div className="dropdown-backdrop" onClick={() => setIsGenderOpen(false)} />
-                                            <div className="custom-dropdown-menu">
+                                            <div className="custom-dropdown-options">
                                                 {["Male", "Female", "Other"].map((g) => (
                                                     <div 
                                                         key={g} 
-                                                        className={`custom-dropdown-item ${editProfileData.gender === g ? 'selected' : ''}`}
+                                                        className={`dropdown-option ${editProfileData.gender === g ? 'selected' : ''}`}
                                                         onClick={() => {
                                                             setEditProfileData({...editProfileData, gender: g});
                                                             setIsGenderOpen(false);
@@ -262,7 +267,7 @@ function Profile({ userProfile, setUserProfile, setCurrentView }) {
                         <h3>Save Changes?</h3>
                         <p>Are you sure you want to update your profile?</p>
                         <div className="logout-card-actions">
-                            <button className="confirm-btn" style={{backgroundColor: '#7C4DFF', boxShadow: '0 4px 12px rgba(52, 168, 83, 0.2)'}} onClick={handleSaveProfile}>Confirm Save</button>
+                            <button className="confirm-btn" style={{backgroundColor: '#FF6C37', boxShadow: '0 4px 12px rgba(255, 108, 55, 0.2)'}} onClick={handleSaveProfile}>Confirm Save</button>
                             <button className="cancel-btn" onClick={() => setShowConfirmSave(false)}>Cancel</button>
                         </div>
                     </div>
