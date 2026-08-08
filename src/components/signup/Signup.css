@@ -227,3 +227,90 @@ input[type=number] {
         transform: scale3d(1.1, 1.1, 1);
     }
 }
+
+/* OTP and Timer Styles */
+.otp-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 10px;
+    animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.success-message {
+    color: #2DCA73;
+    font-size: 14px;
+    text-align: center;
+    font-weight: 600;
+    background: rgba(45, 202, 115, 0.1);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+.timer-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 10px 0;
+}
+
+.circular-timer {
+    position: relative;
+    width: 90px;
+    height: 90px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.circular-timer svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.timer-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1A1C1F;
+}
+
+.otp-actions {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
+.otp-actions button {
+    flex: 1;
+}
+
+.resend-btn {
+    background: #F3F5F7 !important;
+    color: #7C4DFF !important;
+    box-shadow: none !important;
+    border: 1px solid #7C4DFF !important;
+}
+
+.resend-btn:hover:not(:disabled) {
+    background: #EBEFFE !important;
+}
+
+.resend-btn:disabled {
+    background: #F3F5F7 !important;
+    color: #A3AED0 !important;
+    border-color: #E4E8EE !important;
+    cursor: not-allowed;
+}
