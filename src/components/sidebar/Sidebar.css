@@ -1,26 +1,27 @@
 .app-sidebar {
-    width: 96px;
+    width: 5%;
+    min-width: 64px;
     height: 100vh;
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border-right: 1px solid rgba(255, 255, 255, 0.4);
+    height: 100dvh;
+    background: #FFFFFF;
+    border-right: 1px solid #E5E7EB;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
-    padding: 32px 0;
+    padding: 24px 0;
     flex-shrink: 0;
-    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.02);
     z-index: 10;
+    box-sizing: border-box;
 }
 
 .sidebar-nav-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 28px;
+    gap: 20px;
     width: 100%;
+    height: 100%;
 }
 
 .sidebar-icon-wrapper {
@@ -28,57 +29,60 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 4px;
     cursor: pointer;
-    width: 72px;
-    height: 72px;
+    width: 64px;
+    height: 64px;
     border-radius: 20px;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    color: var(--oneui-text-secondary);
+    transition: all 0.2s ease;
+    color: #4B5563;
 }
 
 .sidebar-icon-wrapper svg {
     width: 24px;
     height: 24px;
-    transition: transform 0.25s ease;
 }
 
 .sidebar-icon-label {
-    font-size: 11.5px;
-    font-weight: 600;
-    letter-spacing: -0.1px;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .sidebar-icon-wrapper:hover {
-    background-color: rgba(255, 108, 55, 0.06);
-    color: var(--oneui-primary);
-}
-
-.sidebar-icon-wrapper:hover svg {
-    transform: scale(1.08);
+    background-color: rgba(210, 248, 48, 0.2);
+    color: #111827;
 }
 
 .sidebar-icon-wrapper.active {
-    background-color: var(--oneui-primary);
-    color: #FFFFFF;
-    box-shadow: 0 8px 16px rgba(255, 108, 55, 0.25);
+    background-color: #D2F830;
+    color: #111827;
+    border: 1.5px solid #111827;
+    box-shadow: 0 4px 12px rgba(210, 248, 48, 0.3);
 }
 
-/* Sidebar Profile Avatar Wrapper */
+.sidebar-icon-wrapper.logout-item {
+    margin-top: auto;
+    color: #EF4444;
+}
+
+.sidebar-icon-wrapper.logout-item:hover {
+    background-color: #FEE2E2;
+    color: #DC2626;
+}
+
 .sidebar-profile-avatar-wrapper {
-    width: 26px;
-    height: 26px;
+    width: 28px;
+    height: 28px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    background-color: var(--oneui-primary-light);
-    color: var(--oneui-primary);
+    background-color: #E5E7EB;
+    color: #111827;
     font-weight: 700;
-    font-size: 11px;
-    border: 1px solid #FFFFFF;
-    overflow: visible !important; /* Ensure the dot is never clipped */
+    font-size: 12px;
+    border: 1px solid #111827;
 }
 
 .sidebar-profile-img {
@@ -91,41 +95,34 @@
 .online-dot-sidebar {
     width: 10px;
     height: 10px;
-    background-color: var(--oneui-success);
+    background-color: #22C55E;
     border: 1.5px solid #FFFFFF;
     border-radius: 50%;
     position: absolute;
     bottom: -1px;
     right: -1px;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     z-index: 10;
 }
 
-.sidebar-icon-wrapper.active .sidebar-profile-avatar-wrapper {
-    border-color: rgba(255,255,255,0.4);
-}
-
-/* Mobile responsive layout overrides */
-@media (max-width: 700px) {
+/* Floating Bottom Navigation Bar (Matching Mobile App Image 3) */
+@media (max-width: 768px) {
     .app-sidebar {
         flex-direction: row !important;
-        width: calc(100% - 32px) !important;
-        max-width: 320px !important;
-        height: 60px !important;
-        padding: 4px 6px !important;
-        border: 1px solid rgba(0, 0, 0, 0.08) !important;
-        background: rgba(255, 255, 255, 0.75) !important;
-        backdrop-filter: blur(20px) !important;
-        -webkit-backdrop-filter: blur(20px) !important;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06) !important;
+        width: auto !important;
+        min-width: 280px !important;
+        height: 56px !important;
+        padding: 4px 8px !important;
+        border: 1.5px solid #111827 !important;
+        background: #FFFFFF !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
         position: fixed !important;
-        bottom: 16px !important;
+        bottom: 20px !important;
         left: 50% !important;
-        right: auto !important;
         transform: translateX(-50%) !important;
         border-radius: 99px !important;
         justify-content: center !important;
         align-items: center !important;
+        z-index: 1000 !important;
     }
 
     .sidebar-nav-container {
@@ -133,42 +130,36 @@
         width: 100% !important;
         height: 100% !important;
         gap: 6px !important;
-        justify-content: space-between !important;
+        justify-content: center !important;
     }
 
     .sidebar-icon-wrapper {
-        flex: 1 !important;
-        flex-direction: column !important;
-        gap: 2px !important;
-        height: 48px !important;
-        border-radius: 99px !important; /* Capsule/Pill tab shape */
+        flex: initial !important;
+        flex-direction: row !important;
+        gap: 6px !important;
+        height: 44px !important;
+        padding: 0 14px !important;
+        border-radius: 99px !important;
         width: auto !important;
         background: transparent !important;
         box-shadow: none !important;
-        color: var(--oneui-text-secondary) !important;
-        padding: 4px 0 !important;
+        color: #4B5563 !important;
     }
 
-    .sidebar-icon-wrapper svg {
-        width: 20px !important;
-        height: 20px !important;
-    }
-
-    .sidebar-icon-label {
-        font-size: 10.5px !important;
-        font-weight: 600 !important;
-    }
-
-    /* Active pill tab in floating bottom navigation bar */
     .sidebar-icon-wrapper.active {
-        background-color: rgba(255, 108, 55, 0.12) !important;
-        color: var(--oneui-primary) !important;
-        box-shadow: none !important;
+        background-color: #D2F830 !important;
+        color: #111827 !important;
+        border: 1.5px solid #111827 !important;
+        font-weight: 800 !important;
     }
 
-    .sidebar-profile-avatar-wrapper {
-        width: 22px !important;
-        height: 22px !important;
-        font-size: 9px !important;
+    .sidebar-icon-wrapper.logout-item {
+        margin-top: 0 !important;
+        color: #EF4444 !important;
+    }
+
+    .sidebar-icon-wrapper.logout-item:hover {
+        background-color: #FEE2E2 !important;
+        color: #DC2626 !important;
     }
 }

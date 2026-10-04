@@ -10,8 +10,15 @@ function Home() {
     const navigate = useNavigate();
     const [currentView, setCurrentView] = useState("chats");
     const [userProfile, setUserProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
+    const [autoOpenChatUser, setAutoOpenChatUser] = useState(null);
+
+    const handleOpenSelfChat = (mblNo) => {
+        setAutoOpenChatUser(mblNo || userProfile?.mblNo);
+        setCurrentView("chats");
+    };
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -20,7 +27,11 @@ function Home() {
                 setUserProfile(res.data);
             } catch (authErr) {
                 console.error("User not authenticated, redirecting to login:", authErr);
-                navigate("/");
+                setUserProfile(null);
+                localStorage.removeItem("token");
+                navigate("/", { replace: true });
+            } finally {
+                setLoading(false);
             }
         };
         fetchProfile();
@@ -40,13 +51,32 @@ function Home() {
         } catch (err) {
             console.error("Logout failed:", err);
         } finally {
-            // Clear XSRF-TOKEN cookie (non-HttpOnly)
+            // Clear cookies and token on client side
             document.cookie = "XSRF-TOKEN=; path=/; max-age=0; SameSite=None; Secure";
-            navigate("/");
+            document.cookie = "jwt=; path=/; max-age=0; SameSite=None; Secure";
+            localStorage.removeItem("token");
+            setUserProfile(null);
+            navigate("/", { replace: true });
         }
     };
 
-    if (!userProfile) return null; // Wait until profile is loaded
+    if (loading) {
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: '#F9FAFB' }}>
+                <div style={{ width: '40px', height: '40px', border: '4px solid #E5E7EB', borderTop: '4px solid #111827', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                <p style={{ color: '#4B5563', fontFamily: 'sans-serif', fontSize: '15px' }}>Loading your chats...</p>
+                <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+            </div>
+        );
+    }
+
+    if (!userProfile) {
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: '#F9FAFB' }}>
+                <p style={{ color: '#EF4444', fontFamily: 'sans-serif', fontSize: '15px' }}>Session expired or unauthenticated. Redirecting to login...</p>
+            </div>
+        );
+    }
 
     return (
         <div className={`home-container ${isChatOpen && currentView === "chats" ? "chat-open" : ""}`}>
@@ -60,6 +90,7 @@ function Home() {
                 currentView={currentView}
                 setCurrentView={setCurrentView}
                 onProfileClick={handleProfileClick}
+                onLogout={handleLogout}
             />
 
             {showLogoutConfirm && (
@@ -86,6 +117,8 @@ function Home() {
                 isVisible={currentView === "chats"}
                 myMobileNo={userProfile.mblNo}
                 myName={userProfile.name}
+                autoOpenChatUser={autoOpenChatUser}
+                setAutoOpenChatUser={setAutoOpenChatUser}
                 onChatOpenChange={setIsChatOpen}
                 onLogout={handleLogout}
             />
@@ -95,6 +128,7 @@ function Home() {
                     userProfile={userProfile} 
                     setUserProfile={setUserProfile} 
                     setCurrentView={setCurrentView}
+                    onOpenSelfChat={handleOpenSelfChat}
                     onLogout={handleLogout}
                 />
             )}

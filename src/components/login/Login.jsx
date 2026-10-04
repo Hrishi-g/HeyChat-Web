@@ -74,7 +74,7 @@ function Login() {
     };
     setForm(updatedForm);
 
-    if (updatedForm.mblNo === "" || updatedForm.pass === "") {
+    if (!updatedForm.mblNo || !updatedForm.pass) {
       setError("Please fill all the fields");
       return;
     }
@@ -167,11 +167,6 @@ function Login() {
     }
   };
 
-  // Circular timer details
-  const radius = 35;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (timer / 300) * circumference;
-
   const formatTime = (timeInSeconds) => {
     const mins = Math.floor(timeInSeconds / 60);
     const secs = timeInSeconds % 60;
@@ -180,7 +175,7 @@ function Login() {
 
   return (
     <div className="signup-container">
-      <div className="signup-card">
+      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="signup-card">
         {success && (
           <div className="success-overlay">
             <div className="checkmark-wrapper">
@@ -191,113 +186,145 @@ function Login() {
             </div>
           </div>
         )}
-        <div className="auth-brand-header">
-          <img src="/logo.png" alt="Sampark Logo" className="auth-logo" />
-          <h1 className="auth-brand-name">Sampark</h1>
-        </div>
-        <h2>Login to your Account</h2>
-        
-        {successMsg && !otpSent && <div className="success-message">{successMsg}</div>}
 
-        <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <input
-            name="mblNo"
-            type="number"
-            placeholder="Mobile Number"
-            value={form.mblNo}
-            onChange={handleChange}
-            disabled={otpSent}
-          />
-          <div className="password-input-wrapper">
-            <input
-              type={showPass ? "text" : "password"}
-              name="pass"
-              placeholder="Password"
-              value={form.pass}
-              onChange={handleChange}
-              disabled={otpSent}
-            />
-            <button
-              type="button"
-              className="password-toggle-btn"
-              onClick={() => setShowPass(!showPass)}
-              disabled={otpSent}
-            >
-              {showPass ? (
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-              )}
-            </button>
-          </div>
-
+        <div className="app-screen-header">
           {otpSent && (
-            <div className="otp-container">
-              {successMsg && <div className="success-message">{successMsg}</div>}
-              <input
-                type="text"
-                placeholder="Enter OTP"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                maxLength={6}
-              />
-              
-              <div className="timer-wrapper">
-                <div className="circular-timer">
-                  <svg>
-                    <circle
-                      cx="45"
-                      cy="45"
-                      r={radius}
-                      stroke="#E4E8EE"
-                      strokeWidth="5"
-                      fill="transparent"
-                    />
-                    <circle
-                      cx="45"
-                      cy="45"
-                      r={radius}
-                      stroke="##FF4D4F"
-                      strokeWidth="5"
-                      fill="transparent"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <span className="timer-text">{formatTime(timer)}</span>
-                </div>
+            <button type="button" className="back-nav-btn" onClick={() => setOtpSent(false)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+          )}
+          <h2>{otpSent ? "Verify OTP" : "Welcome Back"}</h2>
+          {/* <div className="header-right-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+          </div> */}
+        </div>
+
+        <p style={{ textAlign: "center", color: "#4B5563", fontSize: "14px", margin: "-4px 0 0 0", lineHeight: "1.4" }}>
+          {otpSent ? "Enter the verification code sent to your registered email." : "Enter your mobile number and password to log in."}
+        </p>
+
+        {/* Success / OTP Sent Message Badge */}
+        {successMsg && (
+          <div className="success-message-badge">
+            <span className="green-status-dot">●</span>
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        {!otpSent ? (
+          <>
+            {/* Mobile Number */}
+            <div className="input-field-group">
+              <label className="field-label">Mobile Number</label>
+              <div className="app-input-field">
+                <span className="input-left-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </span>
+                <input
+                  name="mblNo"
+                  type="number"
+                  placeholder="Mobile Number"
+                  value={form.mblNo}
+                  onChange={handleChange}
+                />
               </div>
             </div>
-          )}
 
-          <span className="error_alert">{error}</span>
-
-          {otpSent ? (
-            <div className="otp-actions">
-              <button
-                type="button"
-                className="resend-btn"
-                onClick={handleSendOtp}
-                disabled={timer > 0 || loading}
-              >
-                Resend
-              </button>
-              <button type="submit" disabled={loading}>
-                {loading ? "Verifying..." : "Confirm"}
-              </button>
+            {/* Password */}
+            <div className="input-field-group">
+              <label className="field-label">Password</label>
+              <div className="app-input-field">
+                <span className="input-left-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input
+                  type={showPass ? "text" : "password"}
+                  name="pass"
+                  placeholder="Password"
+                  value={form.pass}
+                  onChange={handleChange}
+                />
+                <button
+                  type="button"
+                  className="password-toggle-btn"
+                  onClick={() => setShowPass(!showPass)}
+                >
+                  {showPass ? (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  ) : (
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  )}
+                </button>
+              </div>
             </div>
-          ) : (
-            <button type="submit" disabled={loading}>
-              {loading ? "Sending OTP..." : "Login"}
-            </button>
-          )}
+          </>
+        ) : (
+          /* OTP Input & Timer Section (Matching Image 2) */
+          <div className="otp-verification-section">
+            <div className="input-field-group">
+              <label className="field-label">Enter OTP</label>
+              <div className="app-input-field">
+                <span className="input-left-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input
+                  type="text"
+                  placeholder="Enter 6-digit OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  maxLength={6}
+                />
+              </div>
+            </div>
 
-          <p className="redirect-link">
-            Don't have an account? <Link to="/signup">Sign Up</Link>
-          </p>
-        </form>
-      </div>
+            {/* Sleek Timer Card (Matching Image 2) */}
+            <div className="otp-timer-card">
+              <div className="otp-timer-header">
+                <span className="green-status-dot">●</span>
+                <span className="clock-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <span className="timer-label-text">Resend OTP Available In:</span>
+                <span className="timer-black-badge">{formatTime(timer)}</span>
+              </div>
+              <div className="timer-progress-bar-bg">
+                <div className="timer-progress-bar-fill" style={{ width: `${(timer / 300) * 100}%` }}></div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && <span className="error_alert">{error}</span>}
+
+        {!otpSent ? (
+          <button type="submit" className="app-primary-btn" disabled={loading}>
+            {loading ? "SENDING OTP..." : "NEXT"}
+          </button>
+        ) : (
+          /* Action Buttons Row (Matching Image 2) */
+          <div className="otp-two-buttons-row">
+            <button
+              type="button"
+              className="app-secondary-btn"
+              onClick={handleSendOtp}
+              disabled={timer > 0 || loading}
+            >
+              Resend OTP
+            </button>
+            <button type="submit" className="app-primary-btn" disabled={loading}>
+              {loading ? "VERIFYING..." : "Confirm OTP"}
+            </button>
+          </div>
+        )}
+
+        <p className="redirect-link">
+          Don't have an account? <Link to="/signup">Sign Up</Link>
+        </p>
+
+        <p className="auth-footer-terms">
+          By logging in, you agree to our Terms of Service & Privacy Policy.
+        </p>
+      </form>
     </div>
   );
 }

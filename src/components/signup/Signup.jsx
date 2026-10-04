@@ -1,29 +1,44 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import api from "../../api/api";
-import "./Signup.css"
+import "./Signup.css";
 
 function Signup() {
-
   const navigate = useNavigate();
   const [form, setForm] = useState({
     name: "",
     email: "",
     mblNo: "",
+    gender: "Other",
+    dob: "2000-01-01",
     pass: "",
-    confirmPass:""
+    confirmPass: ""
   });
 
-  const [error,setError] = useState("");
-  const [success,setSuccess] = useState(false);
-  const [loading,setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
   // OTP Verification flow states
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
+  const [timer, setTimer] = useState(300);
   const [successMsg, setSuccessMsg] = useState("");
+
+  // Countdown timer effect
+  useEffect(() => {
+    let interval = null;
+    if (otpSent && timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    } else if (timer === 0) {
+      clearInterval(interval);
+    }
+    return () => clearInterval(interval);
+  }, [otpSent, timer]);
 
   const handleChange = (e) => {
     const updatedForm = {
@@ -32,8 +47,8 @@ function Signup() {
     };
     setForm(updatedForm);
 
-    if(updatedForm.name === "" || updatedForm.email === "" || updatedForm.mblNo === "" || updatedForm.pass === "" || updatedForm.confirmPass === ""){
-      setError("Please fill all the fields")
+    if (!updatedForm.name || !updatedForm.email || !updatedForm.mblNo || !updatedForm.pass || !updatedForm.confirmPass) {
+      setError("Please fill all the fields");
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -45,24 +60,21 @@ function Signup() {
       setError("Password and confirm password should be same");
       return;
     }
-    if(updatedForm.pass.length<8){
+    if (updatedForm.pass.length < 8) {
       setError("Password must be at least 8 characters long");
       return;
     }
     setError("");
   };
 
+  const handleGenderSelect = (genderVal) => {
+    setForm((prev) => ({ ...prev, gender: genderVal }));
+  };
 
-  const handleSendOtp = async(e) => {
-    e.preventDefault();
+  const handleSendOtp = async (e) => {
+    if (e) e.preventDefault();
 
-    if (
-      form.name === "" ||
-      form.email === "" ||
-      form.mblNo === "" ||
-      form.pass === "" ||
-      form.confirmPass === ""
-    ) {
+    if (!form.name || !form.email || !form.mblNo || !form.pass || !form.confirmPass) {
       setError("Please fill all the fields");
       return;
     }
@@ -86,7 +98,7 @@ function Signup() {
       let msg = "OTP sent successfully";
       if (typeof res.data === "string") {
         if (res.data.startsWith("OTP_ACTIVE:")) {
-          msg = res.data.split("OTP_ACTIVE:")[1];
+          msg = "An active OTP is already sent to your email.";
         } else if (res.data.includes("Email: ")) {
           const email = res.data.split("Email: ")[1];
           msg = `OTP sent successfully on registered email: ${email}`;
@@ -96,17 +108,32 @@ function Signup() {
       }
       setSuccessMsg(msg);
       setOtpSent(true);
+      setTimer(300);
       setLoading(false);
     } catch (error) {
       setLoading(false);
-      const errorMsg = typeof error.response?.data === "string" 
-        ? error.response.data 
-        : (error.response?.data?.message || error.message);
-      setError(errorMsg);
+      setError(formatSignupError(error));
     }
   };
 
-  const handleVerifyOtp = async(e) => {
+  const formatSignupError = (error) => {
+    let rawMsg = typeof error.response?.data === "string" 
+      ? error.response.data 
+      : (error.response?.data?.message || error.message || "");
+
+    const lower = rawMsg.toLowerCase();
+    if (lower.includes("duplicate key") || lower.includes("unique constraint") || lower.includes("ukjtxc3uqje20eor9u76gdkj2cn")) {
+      if (lower.includes("email") || lower.includes("ghrishi")) {
+        return "User email already registered";
+      } else if (lower.includes("mbl") || lower.includes("mobile")) {
+        return "User mobile number already registered";
+      }
+      return "User email already registered";
+    }
+    return rawMsg;
+  };
+
+  const handleVerifyOtp = async (e) => {
     e.preventDefault();
 
     if (!otp) {
@@ -132,11 +159,14 @@ function Signup() {
       }
     } catch (error) {
       setLoading(false);
-      const errorMsg = typeof error.response?.data === "string" 
-        ? error.response.data 
-        : (error.response?.data?.message || error.message);
-      setError(errorMsg);
+      setError(formatSignupError(error));
     }
+  };
+
+  const formatTime = (timeInSeconds) => {
+    const mins = Math.floor(timeInSeconds / 60);
+    const secs = timeInSeconds % 60;
+    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
   };
 
   return (
@@ -150,109 +180,239 @@ function Signup() {
                 <path className="checkmark__check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
               </svg>
             </div>
-          </div>
-        )}
-        <div className="auth-brand-header">
-          <img src="/logo.png" alt="Sampark Logo" className="auth-logo" />
-          <h1 className="auth-brand-name">Sampark</h1>
-        </div>
-        <h2>Create Account</h2>
-        {successMsg && !otpSent && <div className="success-message">{successMsg}</div>}
-        <input
-          name="name"
-          placeholder="Name"
-          value={form.name}
-          onChange={handleChange}
-          disabled={otpSent}
-        />
-        <input
-          name="email"
-          type="email"
-          placeholder="Email Address"
-          value={form.email}
-          onChange={handleChange}
-          disabled={otpSent}
-        />
-        <input
-          name="mblNo"
-          type="number"
-          placeholder="Mobile Number"
-          value={form.mblNo}
-          onChange={handleChange}
-          disabled={otpSent}
-        />
-        <div className="password-input-wrapper">
-          <input
-            type={showPass ? "text" : "password"}
-            name="pass"
-            placeholder="Password"
-            value={form.pass}
-            onChange={handleChange}
-            disabled={otpSent}
-          />
-          <button
-            type="button"
-            className="password-toggle-btn"
-            onClick={() => setShowPass(!showPass)}
-            disabled={otpSent}
-          >
-            {showPass ? (
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            )}
-          </button>
-        </div>
-        <div className="password-input-wrapper">
-          <input
-            type={showConfirmPass ? "text" : "password"}
-            name="confirmPass"
-            placeholder="Confirm Password"
-            value={form.confirmPass}
-            onChange={handleChange}
-            disabled={otpSent}
-          />
-          <button
-            type="button"
-            className="password-toggle-btn"
-            onClick={() => setShowConfirmPass(!showConfirmPass)}
-            disabled={otpSent}
-          >
-            {showConfirmPass ? (
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
-            ) : (
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8C9BA5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            )}
-          </button>
-        </div>
-        
-        {otpSent && (
-          <div className="otp-container">
-            {successMsg && <div className="success-message">{successMsg}</div>}
-            <input
-              type="text"
-              placeholder="Enter OTP"
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              maxLength={6}
-            />
+            <h3 className="success-title">Congratulations!</h3>
+            <p className="success-subtitle">Account created & verified. Redirecting...</p>
           </div>
         )}
 
-        <span className="error_alert">{error}</span>
-        
-        {otpSent ? (
-          <button type="submit" disabled={loading}>
-            {loading ? "Verifying..." : "Confirm"}
+        <div className="app-screen-header">
+          
+          <h2>{otpSent ? "Verify OTP" : "Create Account"}</h2>
+          {/* <div className="header-right-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg>
+          </div> */}
+        </div>
+
+        {/* 2-Column Row for Full Name & Mobile Number */}
+        <div className="form-row-2col">
+          <div className="input-field-group">
+            <label className="field-label">Full Name</label>
+            <div className="app-input-field">
+              <span className="input-left-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input
+                name="name"
+                placeholder="Full Name"
+                value={form.name}
+                onChange={handleChange}
+                disabled={otpSent}
+              />
+            </div>
+          </div>
+
+          <div className="input-field-group">
+            <label className="field-label">Mobile Number</label>
+            <div className="app-input-field">
+              <span className="input-left-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </span>
+              <input
+                name="mblNo"
+                type="number"
+                placeholder="Mobile Number"
+                value={form.mblNo}
+                onChange={handleChange}
+                disabled={otpSent}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Email Address */}
+        <div className="input-field-group">
+          <label className="field-label">Email</label>
+          <div className="app-input-field">
+            <span className="input-left-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </span>
+            <input
+              name="email"
+              type="email"
+              placeholder="Email Address"
+              value={form.email}
+              onChange={handleChange}
+              disabled={otpSent}
+            />
+          </div>
+        </div>
+
+        {/* Success / OTP Sent Message Badge */}
+        {successMsg && (
+          <div className="success-message-badge">
+            <span className="green-status-dot">●</span>
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        {!otpSent ? (
+          <>
+            {/* Gender & DOB Row */}
+            <div className="form-row-2col">
+              <div className="input-field-group">
+                <label className="field-label">Gender</label>
+                <div className="gender-pills-row">
+                  {["Male", "Female", "Other"].map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      className={`gender-pill ${form.gender === g ? "selected" : ""}`}
+                      onClick={() => handleGenderSelect(g)}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="input-field-group">
+                <label className="field-label">Date of Birth</label>
+                <div className="app-input-field">
+                  <span className="input-left-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  </span>
+                  <input
+                    name="dob"
+                    type="date"
+                    value={form.dob}
+                    onChange={handleChange}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2-Column Row for Password & Confirm Password */}
+            <div className="form-row-2col">
+              <div className="input-field-group">
+                <label className="field-label">Password</label>
+                <div className="app-input-field">
+                  <span className="input-left-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input
+                    type={showPass ? "text" : "password"}
+                    name="pass"
+                    placeholder="Password"
+                    value={form.pass}
+                    onChange={handleChange}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowPass(!showPass)}
+                  >
+                    {showPass ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <div className="input-field-group">
+                <label className="field-label">Confirm Password</label>
+                <div className="app-input-field">
+                  <span className="input-left-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input
+                    type={showConfirmPass ? "text" : "password"}
+                    name="confirmPass"
+                    placeholder="Confirm Password"
+                    value={form.confirmPass}
+                    onChange={handleChange}
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle-btn"
+                    onClick={() => setShowConfirmPass(!showConfirmPass)}
+                  >
+                    {showConfirmPass ? (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                    ) : (
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B7280" strokeWidth="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        ) : (
+          /* OTP Input & Timer Section (Matching Image 2) */
+          <div className="otp-verification-section">
+            <div className="input-field-group">
+              <label className="field-label">Enter OTP</label>
+              <div className="app-input-field">
+                <span className="input-left-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input
+                  type="text"
+                  placeholder="Enter 6-digit OTP"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  maxLength={6}
+                />
+              </div>
+            </div>
+
+            {/* Sleek Timer Card (Matching Image 2) */}
+            <div className="otp-timer-card">
+              <div className="otp-timer-header">
+                <span className="green-status-dot">●</span>
+                <span className="clock-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </span>
+                <span className="timer-label-text">Resend OTP Available In:</span>
+                <span className="timer-black-badge">{formatTime(timer)}</span>
+              </div>
+              <div className="timer-progress-bar-bg">
+                <div className="timer-progress-bar-fill" style={{ width: `${(timer / 300) * 100}%` }}></div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && <span className="error_alert">{error}</span>}
+
+        {!otpSent ? (
+          <button type="submit" className="app-primary-btn" disabled={loading}>
+            {loading ? "PROCESSING..." : "SIGN UP"}
           </button>
         ) : (
-          <button type="submit" disabled={loading}>
-            {loading ? "Signing up..." : "Signup"}
-          </button>
+          /* Action Buttons Row (Matching Image 2) */
+          <div className="otp-two-buttons-row">
+            <button
+              type="button"
+              className="app-secondary-btn"
+              onClick={handleSendOtp}
+              disabled={timer > 0 || loading}
+            >
+              Resend OTP
+            </button>
+            <button type="submit" className="app-primary-btn" disabled={loading}>
+              {loading ? "VERIFYING..." : "Confirm OTP"}
+            </button>
+          </div>
         )}
-        
+
         <p className="redirect-link">
           Already have an account? <Link to="/">Log In</Link>
+        </p>
+
+        <p className="auth-footer-terms">
+          By signing up, you agree to our Terms of Service & Privacy Policy.
         </p>
       </form>
     </div>

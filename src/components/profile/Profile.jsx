@@ -1,8 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
-  Camera,
-  Check,
-  Pencil
+  Camera, 
+  Check, 
+  Pencil, 
+  ArrowLeft, 
+  User, 
+  Phone, 
+  Calendar, 
+  ChevronRight,
+  MessageSquare
 } from 'lucide-react';
 import './Profile.css';
 import api from '../../api/api';
@@ -10,20 +16,19 @@ import axios from 'axios';
 import imageCompression from 'browser-image-compression';
 import DatePicker from './DatePicker';
 
-function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
+function Profile({ userProfile, setUserProfile, setCurrentView, onOpenSelfChat, onLogout }) {
     const [isEditingProfile, setIsEditingProfile] = useState(false);
     const [editProfileData, setEditProfileData] = useState({
         name: userProfile?.name || "",
         dob: userProfile?.dob || "",
-        gender: userProfile?.gender || "",
+        gender: userProfile?.gender || "Male",
         imgUrl: userProfile?.imgUrl || ""
     });
     const [showConfirmSave, setShowConfirmSave] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [showImageModal, setShowImageModal] = useState(false);
     const [isGenderOpen, setIsGenderOpen] = useState(false);
-    const fileInputRef = React.useRef(null);
-
+    const fileInputRef = useRef(null);
 
     const isProfileDirty = () => {
         if (!userProfile) return false;
@@ -40,7 +45,7 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
             const res = await api.post("/user/profile/update", editProfileData);
             setUserProfile(res.data);
             setShowConfirmSave(false);
-            setIsEditingProfile(false); // Back to read-only after saving
+            setIsEditingProfile(false);
         } catch (err) {
             console.error("Failed to update profile:", err);
         }
@@ -84,130 +89,128 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
 
     return (
         <div className="profile-page-wrapper">
-            {/* Header Navigation */}
-            <div className="profile-app-header">
-                <h2>Profile</h2>
-                <div className="profile-header-actions">
-                    {!isEditingProfile ? (
-                        <button className="header-edit-btn" onClick={() => setIsEditingProfile(true)} title="Edit Profile">
-                            <Pencil className="w-4 h-4 text-slate-700" />
-                        </button>
-                    ) : (
-                        <div style={{ height: 40 }} />
-                    )}
-                    <button className="header-logout-btn" onClick={onLogout} title="Log Out">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ width: 18, height: 18 }}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <div className="profile-card-container">
+                {/* Header Row (Matching Image) */}
+                <div className="profile-app-header">
+                    <button className="profile-back-btn" onClick={() => setCurrentView("chats")}>
+                        <ArrowLeft className="w-5 h-5 text-slate-800" />
                     </button>
-                </div>
-            </div>
-
-            {/* Profile Avatar Card */}
-            <div className="profile-header-summary">
-                <div 
-                    className="avatar-ring"
-                    onClick={() => {
-                        if (isEditingProfile) {
-                            fileInputRef.current?.click();
-                        } else if (userProfile.imgUrl) {
-                            setShowImageModal(true);
-                        }
-                    }}
-                >
-                    {isUploading ? (
-                        <div className="avatar-loading text-xs">Uploading...</div>
-                    ) : editProfileData.imgUrl && isEditingProfile ? (
-                        <img src={editProfileData.imgUrl} alt="" className="avatar-img" />
-                    ) : userProfile.imgUrl && !isEditingProfile ? (
-                        <img src={userProfile.imgUrl} alt="" className="avatar-img" />
-                    ) : (
-                        <span className="avatar-initial">{(userProfile.name || "U").charAt(0).toUpperCase()}</span>
-                    )}
-
-                    {isEditingProfile ? (
-                        <div className="avatar-badge-edit">
-                            <Camera className="w-3.5 h-3.5 text-white" />
-                        </div>
-                    ) : (
-                        <div className="avatar-badge-verified">
-                            <Check className="w-3 h-3 text-white" />
-                        </div>
-                    )}
+                    <h2>Profile</h2>
+                    <div className="profile-header-actions">
+                        {isProfileDirty() ? (
+                            <button className="profile-check-save-btn" onClick={() => setShowConfirmSave(true)} title="Save Profile">
+                                <Check className="w-5 h-5 text-slate-800" />
+                            </button>
+                        ) : !isEditingProfile ? (
+                            <button className="profile-pencil-edit-btn" onClick={() => setIsEditingProfile(true)} title="Edit Profile">
+                                <Pencil className="w-4 h-4 text-slate-800" />
+                            </button>
+                        ) : (
+                            <button className="profile-check-save-btn" onClick={() => setIsEditingProfile(false)} title="Done Editing">
+                                <Check className="w-5 h-5 text-slate-800" />
+                            </button>
+                        )}
+                    </div>
                 </div>
 
-                <input 
-                    type="file" 
-                    accept="image/*" 
-                    hidden 
-                    ref={fileInputRef} 
-                    onChange={handleImageUpload} 
-                />
+                {/* Avatar & Change Photo Section (Matching Image) */}
+                <div className="profile-header-summary">
+                    <div 
+                        className="avatar-ring"
+                        onClick={() => {
+                            if (isEditingProfile) {
+                                fileInputRef.current?.click();
+                            } else if (userProfile.imgUrl) {
+                                setShowImageModal(true);
+                            } else {
+                                fileInputRef.current?.click();
+                            }
+                        }}
+                    >
+                        {isUploading ? (
+                            <div className="avatar-loading text-xs">Uploading...</div>
+                        ) : editProfileData.imgUrl ? (
+                            <img src={editProfileData.imgUrl} alt="Avatar" className="avatar-img" />
+                        ) : userProfile.imgUrl ? (
+                            <img src={userProfile.imgUrl} alt="Avatar" className="avatar-img" />
+                        ) : (
+                            <span className="avatar-initial">{(userProfile.name || "U").charAt(0).toUpperCase()}</span>
+                        )}
 
-                <h1 className="profile-user-name">{userProfile.name}</h1>
-                <p className="profile-user-detail">{userProfile.mblNo}</p>
-            </div>
-
-            {/* Edit Form Container */}
-            <div className="profile-content-body">
-                <div className="profile-form-container">
-                    <div className="profile-form-grid">
-                        <div className="profile-field">
-                            <label>Name</label>
-                            <input 
-                                type="text" 
-                                value={isEditingProfile ? editProfileData.name : userProfile.name} 
-                                disabled={!isEditingProfile}
-                                onChange={(e) => setEditProfileData({...editProfileData, name: e.target.value})} 
-                            />
+                        <div className="avatar-badge-camera" onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }}>
+                            <Camera className="w-3.5 h-3.5 text-slate-900" />
                         </div>
+                    </div>
 
-                        <div className="profile-field">
-                            <label>Date of Birth</label>
-                            {isEditingProfile ? (
-                                <DatePicker 
-                                    value={editProfileData.dob} 
-                                    onChange={(newDate) => {
-                                        if (newDate) {
-                                            const yr = newDate.getFullYear();
-                                            const mo = String(newDate.getMonth() + 1).padStart(2, '0');
-                                            const dy = String(newDate.getDate()).padStart(2, '0');
-                                            setEditProfileData(prev => ({ ...prev, dob: `${yr}-${mo}-${dy}` }));
-                                        } else {
-                                            setEditProfileData(prev => ({ ...prev, dob: "" }));
-                                        }
-                                    }} 
-                                    placeholder="Select your birth date" 
-                                    disabled={false}
-                                />
-                            ) : (
+                    <input 
+                        type="file" 
+                        accept="image/*" 
+                        hidden 
+                        ref={fileInputRef} 
+                        onChange={handleImageUpload} 
+                    />
+
+                    <button className="change-photo-btn" onClick={() => fileInputRef.current?.click()}>
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Change Photo</span>
+                    </button>
+
+                    <h1 className="profile-user-name">{userProfile.name}</h1>
+                    <p className="profile-user-detail">{userProfile.mblNo}</p>
+                </div>
+
+                {/* Personal Information Bento Card (2-Column Grid) */}
+                <div className="personal-info-card">
+                    <h3 className="card-section-title">Personal Information</h3>
+
+                    <div className="profile-form-grid-2col">
+                        {/* Name Field */}
+                        <div className="profile-input-group">
+                            <label className="field-floating-label">Name</label>
+                            <div className="app-profile-input-field">
+                                <span className="input-field-icon">
+                                    <User className="w-4 h-4 text-slate-800" />
+                                </span>
                                 <input 
                                     type="text" 
-                                    value={
-                                        userProfile.dob 
-                                            ? (() => {
-                                                const parts = userProfile.dob.split('-');
-                                                if (parts.length === 3) {
-                                                    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-                                                    return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-                                                }
-                                                return userProfile.dob;
-                                            })()
-                                            : "Not Specified"
-                                    } 
-                                    disabled 
+                                    placeholder="Your Name"
+                                    value={isEditingProfile ? editProfileData.name : userProfile.name} 
+                                    disabled={!isEditingProfile}
+                                    onChange={(e) => setEditProfileData({...editProfileData, name: e.target.value})} 
                                 />
-                            )}
+                            </div>
                         </div>
 
-                        <div className="profile-field">
-                            <label>Gender</label>
+                        {/* Phone Number Field */}
+                        <div className="profile-input-group">
+                            <label className="field-floating-label">Phone Number</label>
+                            <div className="app-profile-input-field disabled-field">
+                                <span className="input-field-icon">
+                                    <Phone className="w-4 h-4 text-slate-800" />
+                                </span>
+                                <input 
+                                    type="text" 
+                                    value={userProfile.mblNo} 
+                                    disabled 
+                                />
+                            </div>
+                            <span className="field-helper-text">Phone number is linked to your account</span>
+                        </div>
+
+                        {/* Gender Field */}
+                        <div className="profile-input-group">
+                            <label className="field-floating-label">Gender</label>
                             {isEditingProfile ? (
                                 <div className="custom-dropdown-container">
                                     <div 
-                                        className={`custom-dropdown-header ${isGenderOpen ? 'active' : ''}`} 
+                                        className={`app-profile-input-field custom-dropdown-header ${isGenderOpen ? 'active' : ''}`} 
                                         onClick={() => setIsGenderOpen(!isGenderOpen)}
                                     >
-                                        <span>{editProfileData.gender || "Select Gender"}</span>
-                                        <svg className={`dropdown-chevron ${isGenderOpen ? 'open' : ''}`} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                                        <span className="input-field-icon">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+                                        </span>
+                                        <span className="dropdown-label-text">{editProfileData.gender || "Male"}</span>
+                                        <svg className={`dropdown-chevron ${isGenderOpen ? 'open' : ''}`} xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"/></svg>
                                     </div>
                                     {isGenderOpen && (
                                         <>
@@ -230,11 +233,49 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
                                     )}
                                 </div>
                             ) : (
-                                <input 
-                                    type="text" 
-                                    value={userProfile.gender || "Not Specified"} 
-                                    disabled 
+                                <div className="app-profile-input-field disabled-field">
+                                    <span className="input-field-icon">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/></svg>
+                                    </span>
+                                    <input 
+                                        type="text" 
+                                        value={userProfile.gender || "Male"} 
+                                        disabled 
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Date of Birth Field */}
+                        <div className="profile-input-group">
+                            <label className="field-floating-label">Date of Birth</label>
+                            {isEditingProfile ? (
+                                <DatePicker 
+                                    value={editProfileData.dob} 
+                                    onChange={(newDate) => {
+                                        if (newDate) {
+                                            const yr = newDate.getFullYear();
+                                            const mo = String(newDate.getMonth() + 1).padStart(2, '0');
+                                            const dy = String(newDate.getDate()).padStart(2, '0');
+                                            setEditProfileData(prev => ({ ...prev, dob: `${yr}-${mo}-${dy}` }));
+                                        } else {
+                                            setEditProfileData(prev => ({ ...prev, dob: "" }));
+                                        }
+                                    }} 
+                                    placeholder="Select birth date" 
+                                    disabled={false}
                                 />
+                            ) : (
+                                <div className="app-profile-input-field disabled-field">
+                                    <span className="input-field-icon">
+                                        <Calendar className="w-4 h-4 text-slate-800" />
+                                    </span>
+                                    <input 
+                                        type="text" 
+                                        value={userProfile.dob || "2000-01-01"} 
+                                        disabled 
+                                    />
+                                </div>
                             )}
                         </div>
                     </div>
@@ -250,10 +291,33 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
                                     imgUrl: userProfile.imgUrl || ""
                                 });
                                 setIsGenderOpen(false);
-                                setIsEditingProfile(false); // Back to read-only view
+                                setIsEditingProfile(false);
                             }}>Cancel</button>
                         </div>
                     )}
+                </div>
+
+                {/* Message Yourself Card (Matching Image) */}
+                <div 
+                    className="message-notes-card"
+                    onClick={() => {
+                        if (onOpenSelfChat) {
+                            onOpenSelfChat(userProfile.mblNo);
+                        } else {
+                            setCurrentView("chats");
+                        }
+                    }}
+                >
+                    <div className="notes-card-left">
+                        <div className="notes-icon-badge">
+                            <MessageSquare className="w-5 h-5 text-slate-900" />
+                        </div>
+                        <div className="notes-details">
+                            <h4>Message Yourself (Notes)</h4>
+                            <p>Send notes, links, and media to save for later</p>
+                        </div>
+                    </div>
+                    <ChevronRight className="w-5 h-5 text-slate-400" />
                 </div>
             </div>
 
@@ -261,20 +325,20 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
             {showConfirmSave && (
                 <div className="logout-overlay" onClick={() => setShowConfirmSave(false)}>
                     <div className="logout-card" onClick={(e) => e.stopPropagation()}>
-                        <div className="logout-icon-header" style={{backgroundColor: '#E6F4EA', color: '#34A853'}}>
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                        <div className="logout-icon-header" style={{backgroundColor: '#EBFBCE', color: '#111827'}}>
+                            <Check className="w-8 h-8 text-slate-900" />
                         </div>
                         <h3>Save Changes?</h3>
-                        <p>Are you sure you want to update your profile?</p>
+                        <p>Are you sure you want to update your profile information?</p>
                         <div className="logout-card-actions">
-                            <button className="confirm-btn" style={{backgroundColor: '#FF6C37', boxShadow: '0 4px 12px rgba(255, 108, 55, 0.2)'}} onClick={handleSaveProfile}>Confirm Save</button>
+                            <button className="confirm-btn" style={{backgroundColor: '#D2F830', color: '#111827', border: '1.5px solid #111827', fontWeight: 800}} onClick={handleSaveProfile}>Confirm Save</button>
                             <button className="cancel-btn" onClick={() => setShowConfirmSave(false)}>Cancel</button>
                         </div>
                     </div>
                 </div>
             )}
 
-            {/* Avatar Viewer Modal */}
+            {/* Avatar Full Preview Modal */}
             {showImageModal && (
                 <div className="logout-overlay" onClick={() => setShowImageModal(false)} style={{zIndex: 2000}}>
                     <div style={{position: 'relative', maxWidth: '90%', maxHeight: '90%'}} onClick={(e) => e.stopPropagation()}>
@@ -285,14 +349,14 @@ function Profile({ userProfile, setUserProfile, setCurrentView, onLogout }) {
                                 color: 'white', cursor: 'pointer', padding: '8px'
                             }}
                         >
-                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            ✕
                         </button>
                         <img 
                             src={userProfile.imgUrl} 
                             alt="Full Profile" 
                             style={{
                                 maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', 
-                                borderRadius: '8px', boxShadow: '0 10px 40px rgba(0,0,0,0.5)'
+                                borderRadius: '16px', boxShadow: '0 10px 40px rgba(0,0,0,0.5)'
                             }} 
                         />
                     </div>
