@@ -72,7 +72,7 @@ function Home() {
             document.cookie = "XSRF-TOKEN=; path=/; max-age=0; SameSite=None; Secure";
             document.cookie = "jwt=; path=/; max-age=0; SameSite=None; Secure";
             localStorage.removeItem("token");
-            setUserProfile(null);
+            setShowLogoutConfirm(false);
             navigate("/", { replace: true });
         }
     };
