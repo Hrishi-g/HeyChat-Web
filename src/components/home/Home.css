@@ -2,8 +2,9 @@ html,body{
     margin: 0;
     padding: 0;
     height: 100%;
-    font-family: 'Outfit', 'Inter', -apple-system, sans-serif;
-    background-color: #F4F6FA;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
 }
 *{
        box-sizing: border-box; 
@@ -186,4 +187,22 @@ html,body{
         height: 100% !important;
         display: flex !important;
     }
+}
+
+[data-theme="dark"] .logout-card {
+    background-color: var(--bg-surface);
+    border-color: var(--border-color);
+}
+
+[data-theme="dark"] .logout-card h3 {
+    color: var(--text-primary);
+}
+
+[data-theme="dark"] .logout-card p {
+    color: var(--text-secondary);
+}
+
+[data-theme="dark"] .logout-card-actions .cancel-btn {
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
 }

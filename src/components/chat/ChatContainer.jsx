@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
+import imageCompression from "browser-image-compression";
+import { Copy, Pencil, Trash2, Search, X, Plus, PanelLeft } from "lucide-react";
 import api from "../../api/api";
 import "./ChatContainer.css";
 
-function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAutoOpenChatUser, onChatOpenChange, onLogout }) {
+function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAutoOpenChatUser, onChatOpenChange }) {
     const [selectedUser, setSelectedUser] = useState(null);
     const [selectedUserNameMOb, setselectedUserNameMOb] = useState(null);
     const [selectedUserImg, setSelectedUserImg] = useState(null);
@@ -14,14 +17,15 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     const [searchResult, setSearchResult] = useState(null);
     const [showNewChatModal, setShowNewChatModal] = useState(false);
     const [onlineUsers, setOnlineUsers] = useState(new Set());
-    const [chatTab, setChatTab] = useState("all");
-    // const [showMenu, setShowMenu] = useState(false);
     const [editingMsg, setEditingMsg] = useState(null);
-    const [activeMenuMsgId, setActiveMenuMsgId] = useState(null);
     const [toastMsg, setToastMsg] = useState(null);
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [msgToDelete, setMsgToDelete] = useState(null);
     const [showReceiverDetailsModal, setShowReceiverDetailsModal] = useState(false);
+    const [isUploadingImage, setIsUploadingImage] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+    const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
 
     useEffect(() => {
         if (toastMsg) {
@@ -34,6 +38,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     const myMobileNoRef = useRef(myMobileNo);
     const chatEndRef = useRef(null);
     const textareaRef = useRef(null);
+    const imageInputRef = useRef(null);
 
     useEffect(() => {
         myMobileNoRef.current = myMobileNo;
@@ -335,8 +340,8 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
             return (
                 <span className="dots-indicator read" title="Seen">
                     <svg width="14" height="8" viewBox="0 0 16 8" fill="none">
-                        <circle cx="4" cy="4" r="2.8" fill="#0088FF" />
-                        <circle cx="12" cy="4" r="2.8" fill="#0088FF" />
+                        <circle cx="4" cy="4" r="2.8" fill="#38BDF8" />
+                        <circle cx="12" cy="4" r="2.8" fill="#38BDF8" />
                     </svg>
                 </span>
             );
@@ -344,8 +349,8 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
             return (
                 <span className="dots-indicator delivered" title="Delivered">
                     <svg width="14" height="8" viewBox="0 0 16 8" fill="none">
-                        <circle cx="4" cy="4" r="2.8" fill="#4B5563" opacity="0.75" />
-                        <circle cx="12" cy="4" r="2.8" fill="#4B5563" opacity="0.75" />
+                        <circle cx="4" cy="4" r="2.8" fill="#CBD5E1" opacity="0.85" />
+                        <circle cx="12" cy="4" r="2.8" fill="#CBD5E1" opacity="0.85" />
                     </svg>
                 </span>
             );
@@ -354,7 +359,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
             return (
                 <span className="dots-indicator sent" title="Sent">
                     <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-                        <circle cx="4" cy="4" r="2.8" fill="#4B5563" opacity="0.75" />
+                        <circle cx="4" cy="4" r="2.8" fill="#CBD5E1" opacity="0.85" />
                     </svg>
                 </span>
             );
@@ -362,6 +367,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     };
 
     const getChats = async (chat) => {
+        setIsMobileDrawerOpen(false);
         try {
             setSelectedUser(chat.chatUser);
             setselectedUserNameMOb(chat.chatUserName || chat.chatUser);
@@ -388,10 +394,8 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
         }
     };
 
-    const sendMessage = (e) => {
-        e.preventDefault();
-        const cleaned = typedMsg.trim();
-        if (!cleaned || !selectedUser) return;
+    const sendChatPayload = (content) => {
+        if (!content || !selectedUser) return;
 
         const clientMsgId = crypto.randomUUID();
         const timestampStr = new Date().toISOString();
@@ -399,7 +403,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
             msgId: clientMsgId,
             sender: myMobileNo,
             receiver: selectedUser,
-            msg: cleaned,
+            msg: content,
             sentTime: timestampStr,
             status: "PENDING"
         };
@@ -412,11 +416,135 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                 type: "CHAT",
                 sender: myMobileNo,
                 receiver: selectedUser,
-                message: cleaned
+                message: content
+            }));
+        }
+    };
+
+    const sendMessage = (e) => {
+        if (e) e.preventDefault();
+        const cleaned = typedMsg.trim();
+        if (!cleaned || !selectedUser) return;
+
+        if (editingMsg) {
+            const targetId = editingMsg.msgId;
+            setMessages((prev) =>
+                prev.map((m) => (m.msgId === targetId ? { ...m, msg: cleaned, isEdited: true } : m))
+            );
+            if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+                socketRef.current.send(JSON.stringify({
+                    msgId: targetId,
+                    type: "EDIT",
+                    sender: myMobileNo,
+                    receiver: selectedUser,
+                    message: cleaned
+                }));
+            }
+            setEditingMsg(null);
+            setTypedMsg("");
+            return;
+        }
+
+        sendChatPayload(cleaned);
+        setTypedMsg("");
+    };
+
+    const handleComposerKeyDown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    };
+
+    useEffect(() => {
+        const el = textareaRef.current;
+        if (!el) return;
+        el.style.height = "auto";
+        el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+    }, [typedMsg]);
+
+    const handleCopyMessage = async (text) => {
+        try {
+            await navigator.clipboard.writeText(text);
+            setToastMsg("Copied to clipboard");
+        } catch {
+            setToastMsg("Failed to copy");
+        }
+    };
+
+    const handleStartEdit = (msg) => {
+        setEditingMsg(msg);
+        setTypedMsg(msg.msg || "");
+        textareaRef.current?.focus();
+    };
+
+    const handleDeleteClick = (msg) => {
+        setMsgToDelete(msg);
+        setShowDeleteModal(true);
+    };
+
+    const executeDeleteMessage = (deleteType) => {
+        if (!msgToDelete || !selectedUser) return;
+        const targetId = msgToDelete.msgId;
+
+        if (deleteType === "DELETE_FOR_ME") {
+            setMessages((prev) => prev.filter((m) => m.msgId !== targetId));
+        } else {
+            setMessages((prev) =>
+                prev.map((m) =>
+                    m.msgId === targetId
+                        ? { ...m, msg: "This message was deleted", isDeletedForEveryone: true }
+                        : m
+                )
+            );
+        }
+
+        if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
+            socketRef.current.send(JSON.stringify({
+                msgId: targetId,
+                type: deleteType,
+                sender: myMobileNo,
+                receiver: selectedUser,
+                message: msgToDelete.msg
             }));
         }
 
-        setTypedMsg("");
+        setShowDeleteModal(false);
+        setMsgToDelete(null);
+    };
+
+    const handleImageUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !selectedUser) return;
+
+        setIsUploadingImage(true);
+        try {
+            const options = {
+                maxSizeMB: 0.3,
+                maxWidthOrHeight: 1920,
+                useWebWorker: true,
+                fileType: "image/webp"
+            };
+            const compressedFile = await imageCompression(file, options);
+            const fileExtension = compressedFile.name.split(".").pop() || "webp";
+
+            const res = await api.get(`/user/presigned-url?fileExtension=${fileExtension}`);
+            const { uploadUrl, filePublicUrl } = res.data;
+
+            await axios.put(uploadUrl, compressedFile, {
+                headers: {
+                    "Content-Type": `image/${fileExtension}`
+                }
+            });
+
+            sendChatPayload(`__IMG__:${filePublicUrl}`);
+        } catch (err) {
+            console.error("Chat image upload failed:", err);
+            setToastMsg("Failed to upload image. Please try again.");
+        } finally {
+            setIsUploadingImage(false);
+            if (imageInputRef.current) imageInputRef.current.value = "";
+        }
     };
 
     const searchNewUser = async (e) => {
@@ -547,22 +675,124 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                 </div>
             )}
 
+            {/* Toast Notification */}
+            {toastMsg && (
+                <div className="chat-toast-pill" role="status" aria-live="polite">
+                    {toastMsg}
+                </div>
+            )}
+
+            {/* Delete Message Confirmation Modal */}
+            {showDeleteModal && msgToDelete && (
+                <div className="searchUser-overlay" onClick={() => setShowDeleteModal(false)}>
+                    <div className="searchUser-card delete-confirm-modal" onClick={(e) => e.stopPropagation()}>
+                        <h3 className="new-chat-modal-title">Delete Message</h3>
+                        <p className="delete-confirm-subtext">Choose how you want to delete this message.</p>
+                        <div className="delete-modal-actions">
+                            <button type="button" className="new-chat-cancel-btn" onClick={() => executeDeleteMessage("DELETE_FOR_ME")}>
+                                Delete for me
+                            </button>
+                            {msgToDelete.sender === myMobileNo && (
+                                <button type="button" className="delete-everyone-btn" onClick={() => executeDeleteMessage("DELETE_EVERYONE")}>
+                                    Delete for everyone
+                                </button>
+                            )}
+                            <button type="button" className="new-chat-cancel-btn" onClick={() => setShowDeleteModal(false)}>
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             <div className="left-right-container" style={{ display: isVisible ? 'flex' : 'none' }}>
+                {isMobileDrawerOpen && (
+                    <div
+                        className="mobile-drawer-backdrop"
+                        onClick={() => setIsMobileDrawerOpen(false)}
+                        aria-hidden="true"
+                    />
+                )}
                 {/* Left Side: Chats List Header & Items */}
-                <div className="home-left">
+                <div className={`home-left ${isSidebarCollapsed ? "collapsed" : ""} ${isMobileDrawerOpen ? "drawer-open" : ""}`}>
                     <div className="chats-app-logo-header">
                         <h1>Chats</h1>
                         <div className="chats-header-right-actions">
-                            <button className="header-action-btn" onClick={() => setShowNewChatModal(true)} title="New Chat">
-                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><line x1="12" y1="8" x2="12" y2="14"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+                            <button
+                                type="button"
+                                className="new-chat-pill-btn"
+                                onClick={() => setShowNewChatModal(true)}
+                                title="New Chat"
+                                aria-label="New Chat"
+                            >
+                                <Plus size={16} />
+                                <span>New Chat</span>
                             </button>
                         </div>
                     </div>
 
+                    <div className="conversation-search-box">
+                        <Search size={16} className="conversation-search-icon" />
+                        <input
+                            type="text"
+                            placeholder="Search conversations..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            aria-label="Search conversations"
+                        />
+                        {searchQuery && (
+                            <button
+                                type="button"
+                                className="conversation-search-clear"
+                                onClick={() => setSearchQuery("")}
+                                aria-label="Clear search"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
+                    </div>
+
                     <div className="chats-list">
-                        {chats.length > 0 ? (
-                            chats.map((chat, id) => (
-                                <div className={`msg-container ${selectedUser === chat.chatUser ? "active" : ""}`} key={id} onClick={() => getChats(chat)}>
+                        {(() => {
+                            const q = searchQuery.trim().toLowerCase();
+                            const filteredChats = q
+                                ? chats.filter((c) =>
+                                    (c.chatUserName || "").toLowerCase().includes(q) ||
+                                    (c.chatUser || "").toLowerCase().includes(q) ||
+                                    (c.lastMsg || "").toLowerCase().includes(q)
+                                )
+                                : chats;
+
+                            if (chats.length === 0) {
+                                return (
+                                    <div className="empty-chats-placeholder">
+                                        <div className="empty-chats-icon">
+                                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                                                <line x1="12" y1="8" x2="12" y2="14"/>
+                                                <line x1="9" y1="11" x2="15" y2="11"/>
+                                            </svg>
+                                        </div>
+                                        <h3>No conversations yet.</h3>
+                                        <p>Start a new chat to see your conversations here.</p>
+                                        <button type="button" className="empty-start-chat-btn" onClick={() => setShowNewChatModal(true)}>
+                                            Start New Chat
+                                        </button>
+                                    </div>
+                                );
+                            }
+
+                            if (filteredChats.length === 0) {
+                                return (
+                                    <div className="empty-chats-placeholder">
+                                        <h3>No conversations found.</h3>
+                                        <p>Try a different name or mobile number.</p>
+                                    </div>
+                                );
+                            }
+
+                            return filteredChats.map((chat, id) => (
+                                <div className={`msg-container ${selectedUser === chat.chatUser ? "active" : ""}`} key={chat.chatUser || id} onClick={() => getChats(chat)}>
                                     <div className="user-img">
                                         {chat.imgUrl ? (
                                             <img src={chat.imgUrl} alt={chat.chatUserName || chat.chatUser} className="user-avatar-img" />
@@ -582,28 +812,13 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                         </div>
                                         <div className="bottom-row">
                                             <span className="last-msg">
-                                                {chat.lastMsg}
+                                                {chat.lastMsg?.startsWith("__IMG__:") ? "📷 Photo" : chat.lastMsg}
                                             </span>
                                         </div>
                                     </div>
                                 </div>
-                            ))
-                        ) : (
-                            <div className="empty-chats-placeholder">
-                                <div className="empty-chats-icon">
-                                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                                        <line x1="12" y1="8" x2="12" y2="14"/>
-                                        <line x1="9" y1="11" x2="15" y2="11"/>
-                                    </svg>
-                                </div>
-                                <h3>No conversation yet?</h3>
-                                <p>Search in the button above and let's get the conversation started!</p>
-                                <button className="empty-start-chat-btn" onClick={() => setShowNewChatModal(true)}>
-                                    Start New Chat
-                                </button>
-                            </div>
-                        )}
+                            ));
+                        })()}
                     </div>
                 </div>
 
@@ -612,8 +827,23 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                     {selectedUser ? (
                         <>
                             <div className="chat-header-app">
-                                <button className="chat-back-btn" onClick={() => setSelectedUser(null)}>
-                                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                                <button
+                                    type="button"
+                                    className="sidebar-toggle-btn"
+                                    onClick={() => {
+                                        if (window.innerWidth <= 768) {
+                                            setIsMobileDrawerOpen((prev) => !prev);
+                                        } else {
+                                            setIsSidebarCollapsed((prev) => !prev);
+                                        }
+                                    }}
+                                    title="Toggle conversations sidebar"
+                                    aria-label="Toggle conversations sidebar"
+                                >
+                                    <PanelLeft size={18} />
+                                </button>
+                                <button type="button" className="chat-back-btn" onClick={() => setSelectedUser(null)} aria-label="Back to chats">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                                 </button>
                                 <div className="header-receiver-info-trigger" onClick={() => setShowReceiverDetailsModal(true)}>
                                     <div className="header-user-avatar">
@@ -634,60 +864,171 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                             </div>
 
                             <div className="chat-body-app">
-                                {(() => {
-                                    let lastDateStr = null;
-                                    return messages
-                                        .filter((msg) => !(msg.deletedForUsers && msg.deletedForUsers.includes(myMobileNo)))
-                                        .map((msg, id) => {
-                                            const msgDateStr = getDateSeparatorText(msg.sentTime);
-                                            const showSeparator = msgDateStr && msgDateStr !== lastDateStr;
-                                            if (msgDateStr) {
-                                                lastDateStr = msgDateStr;
-                                            }
-                                            return (
-                                                <React.Fragment key={id}>
-                                                    {showSeparator && (
-                                                        <div className="chat-date-separator-pill">
-                                                            <span>{msgDateStr}</span>
-                                                        </div>
-                                                    )}
-                                                    <div className={`message-row ${msg.sender === myMobileNo ? "sent" : "received"}`}>
-                                                        <div className="message-bubble-app">
-                                                            <span className="message-text-content">{msg.msg}</span>
-                                                            <div className="message-meta-app">
-                                                                <span className="message-time-text">{formatMessageTime(msg.sentTime)}</span>
-                                                                {msg.sender === myMobileNo && renderStatusIcon(msg.status)}
+                                <div className="chat-messages-inner">
+                                    {(() => {
+                                        let lastDateStr = null;
+                                        return messages
+                                            .filter((msg) => !(msg.deletedForUsers && msg.deletedForUsers.includes(myMobileNo)))
+                                            .map((msg, id) => {
+                                                const msgDateStr = getDateSeparatorText(msg.sentTime);
+                                                const showSeparator = msgDateStr && msgDateStr !== lastDateStr;
+                                                if (msgDateStr) {
+                                                    lastDateStr = msgDateStr;
+                                                }
+                                                return (
+                                                    <React.Fragment key={msg.msgId || id}>
+                                                        {showSeparator && (
+                                                            <div className="chat-date-separator-pill">
+                                                                <span>{msgDateStr}</span>
+                                                            </div>
+                                                        )}
+                                                        <div className={`message-row ${msg.sender === myMobileNo ? "sent" : "received"}`}>
+                                                            <div className="message-bubble-wrapper">
+                                                                <div className="message-bubble-app">
+                                                                    {msg.msg?.startsWith("__IMG__:") ? (
+                                                                        <img
+                                                                            src={msg.msg.slice(8)}
+                                                                            alt="Attachment"
+                                                                            className="chat-message-image"
+                                                                            onClick={() => window.open(msg.msg.slice(8), "_blank")}
+                                                                        />
+                                                                    ) : (
+                                                                        <span className="message-text-content">{msg.msg}</span>
+                                                                    )}
+                                                                    <div className="message-meta-app">
+                                                                        {msg.isEdited && <span className="message-edited-tag">edited</span>}
+                                                                        <span className="message-time-text">{formatMessageTime(msg.sentTime)}</span>
+                                                                        {msg.sender === myMobileNo && renderStatusIcon(msg.status)}
+                                                                    </div>
+                                                                </div>
+                                                                {!msg.isDeletedForEveryone && (
+                                                                    <div className="message-hover-actions" role="toolbar" aria-label="Message actions">
+                                                                        {!msg.msg?.startsWith("__IMG__:") && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="msg-action-icon-btn"
+                                                                                onClick={() => handleCopyMessage(msg.msg)}
+                                                                                title="Copy message"
+                                                                                aria-label="Copy message"
+                                                                            >
+                                                                                <Copy size={14} />
+                                                                            </button>
+                                                                        )}
+                                                                        {msg.sender === myMobileNo && !msg.msg?.startsWith("__IMG__:") && (
+                                                                            <button
+                                                                                type="button"
+                                                                                className="msg-action-icon-btn"
+                                                                                onClick={() => handleStartEdit(msg)}
+                                                                                title="Edit message"
+                                                                                aria-label="Edit message"
+                                                                            >
+                                                                                <Pencil size={14} />
+                                                                            </button>
+                                                                        )}
+                                                                        <button
+                                                                            type="button"
+                                                                            className="msg-action-icon-btn danger"
+                                                                            onClick={() => handleDeleteClick(msg)}
+                                                                            title="Delete message"
+                                                                            aria-label="Delete message"
+                                                                        >
+                                                                            <Trash2 size={14} />
+                                                                        </button>
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
-                                                    </div>
-                                                </React.Fragment>
-                                            );
-                                        });
-                                })()}
-                                <div ref={chatEndRef} />
+                                                    </React.Fragment>
+                                                );
+                                            });
+                                    })()}
+                                    <div ref={chatEndRef} />
+                                </div>
                             </div>
 
-                            {/* Chat Input Bar (Matching Image 4) */}
-                            <form className="chat-input-bar-app" onSubmit={sendMessage}>
-                                <div className="pill-input-wrapper">
-                                    <input
-                                        type="text"
-                                        placeholder="Type a message..."
-                                        value={typedMsg}
-                                        onChange={(e) => setTypedMsg(e.target.value)}
-                                    />
-                                    <span className="input-image-attachment-btn">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                    </span>
-                                </div>
-                                <button type="submit" className="send-message-circle-fab">
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="3"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-                                </button>
-                            </form>
+                            {/* Message Composer */}
+                            <div className="composer-outer-container">
+                                {editingMsg && (
+                                    <div className="editing-banner">
+                                        <span>Editing message</span>
+                                        <button
+                                            type="button"
+                                            className="editing-cancel-btn"
+                                            onClick={() => {
+                                                setEditingMsg(null);
+                                                setTypedMsg("");
+                                            }}
+                                            aria-label="Cancel edit"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                )}
+                                <form className="chat-input-bar-app" onSubmit={sendMessage}>
+                                    <div className="pill-input-wrapper">
+                                        <textarea
+                                            ref={textareaRef}
+                                            rows={1}
+                                            placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+                                            value={typedMsg}
+                                            onChange={(e) => setTypedMsg(e.target.value)}
+                                            onKeyDown={handleComposerKeyDown}
+                                            aria-label="Message input"
+                                        />
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            hidden
+                                            ref={imageInputRef}
+                                            onChange={handleImageUpload}
+                                        />
+                                        <button
+                                            type="button"
+                                            className="input-image-attachment-btn"
+                                            onClick={() => !isUploadingImage && imageInputRef.current?.click()}
+                                            title={isUploadingImage ? "Uploading..." : "Attach image"}
+                                            aria-label="Attach image"
+                                            disabled={isUploadingImage}
+                                            style={{ opacity: isUploadingImage ? 0.5 : 1, cursor: isUploadingImage ? "wait" : "pointer" }}
+                                        >
+                                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        </button>
+                                    </div>
+                                    <button
+                                        type="submit"
+                                        className="send-message-circle-fab"
+                                        disabled={!typedMsg.trim() || isUploadingImage}
+                                        aria-label="Send message"
+                                        title="Send message"
+                                    >
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+                                    </button>
+                                </form>
+                            </div>
                         </>
                     ) : (
                         <div className="no-chat-selected-app">
-                            <h2>Select a chat to start messaging</h2>
+                            {isSidebarCollapsed && (
+                                <button
+                                    type="button"
+                                    className="sidebar-toggle-btn empty-state-sidebar-toggle"
+                                    onClick={() => setIsSidebarCollapsed(false)}
+                                    title="Show conversations sidebar"
+                                    aria-label="Show conversations sidebar"
+                                >
+                                    <PanelLeft size={18} />
+                                </button>
+                            )}
+                            <div className="empty-state-hero">
+                                <div className="empty-chats-icon">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                </div>
+                                <h2>Select a conversation</h2>
+                                <p>Choose an existing chat from the sidebar or start a new conversation.</p>
+                                <button type="button" className="empty-start-chat-btn" onClick={() => setShowNewChatModal(true)}>
+                                    + New Chat
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>

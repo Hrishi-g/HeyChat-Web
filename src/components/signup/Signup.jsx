@@ -95,9 +95,12 @@ function Signup() {
     setSuccessMsg("");
     try {
       const res = await api.post("/auth/signup", form);
+      let seconds = 300;
       let msg = "OTP sent successfully";
       if (typeof res.data === "string") {
         if (res.data.startsWith("OTP_ACTIVE:")) {
+          const parts = res.data.split(":");
+          seconds = parseInt(parts[1], 10) || 300;
           msg = "An active OTP is already sent to your email.";
         } else if (res.data.includes("Email: ")) {
           const email = res.data.split("Email: ")[1];
@@ -108,7 +111,7 @@ function Signup() {
       }
       setSuccessMsg(msg);
       setOtpSent(true);
-      setTimer(300);
+      setTimer(seconds);
       setLoading(false);
     } catch (error) {
       setLoading(false);
@@ -119,7 +122,7 @@ function Signup() {
   const formatSignupError = (error) => {
     let rawMsg = typeof error.response?.data === "string" 
       ? error.response.data 
-      : (error.response?.data?.message || error.message || "");
+      : (error.response?.data?.errorMsg || error.response?.data?.message || error.message || "");
 
     const lower = rawMsg.toLowerCase();
     if (lower.includes("duplicate key") || lower.includes("unique constraint") || lower.includes("ukjtxc3uqje20eor9u76gdkj2cn")) {
@@ -171,7 +174,7 @@ function Signup() {
 
   return (
     <div className="signup-container">
-      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="signup-card">
+      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="signup-card" autoComplete="off">
         {success && (
           <div className="success-overlay">
             <div className="checkmark-wrapper">

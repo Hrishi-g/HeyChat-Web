@@ -14,6 +14,23 @@ function Home() {
     const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
     const [isChatOpen, setIsChatOpen] = useState(false);
     const [autoOpenChatUser, setAutoOpenChatUser] = useState(null);
+    const [theme, setTheme] = useState(() => {
+        const saved = localStorage.getItem("theme");
+        return saved === "light" ? "light" : "dark";
+    });
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+        if (theme === "light") {
+            localStorage.setItem("theme", "light");
+        } else {
+            localStorage.removeItem("theme");
+        }
+    }, [theme]);
+
+    const toggleTheme = () => {
+        setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+    };
 
     const handleOpenSelfChat = (mblNo) => {
         setAutoOpenChatUser(mblNo || userProfile?.mblNo);
@@ -62,9 +79,9 @@ function Home() {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: '#F9FAFB' }}>
-                <div style={{ width: '40px', height: '40px', border: '4px solid #E5E7EB', borderTop: '4px solid #111827', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
-                <p style={{ color: '#4B5563', fontFamily: 'sans-serif', fontSize: '15px' }}>Loading your chats...</p>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: 'var(--bg-main)' }}>
+                <div style={{ width: '40px', height: '40px', border: '4px solid var(--border-color)', borderTop: '4px solid var(--accent)', borderRadius: '50%', animation: 'spin 1s linear infinite' }}></div>
+                <p style={{ color: 'var(--text-secondary)', fontFamily: 'inherit', fontSize: '15px' }}>Loading your chats...</p>
                 <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
             </div>
         );
@@ -72,25 +89,22 @@ function Home() {
 
     if (!userProfile) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: '#F9FAFB' }}>
-                <p style={{ color: '#EF4444', fontFamily: 'sans-serif', fontSize: '15px' }}>Session expired or unauthenticated. Redirecting to login...</p>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', flexDirection: 'column', gap: '16px', background: 'var(--bg-main)' }}>
+                <p style={{ color: 'var(--error)', fontFamily: 'inherit', fontSize: '15px' }}>Session expired or unauthenticated. Redirecting to login...</p>
             </div>
         );
     }
 
     return (
         <div className={`home-container ${isChatOpen && currentView === "chats" ? "chat-open" : ""}`}>
-            <div className="mesh-bg-container">
-                <div className="mesh-blob mesh-blob-1"></div>
-                <div className="mesh-blob mesh-blob-2"></div>
-                <div className="mesh-blob mesh-blob-3"></div>
-            </div>
             <Sidebar 
                 userProfile={userProfile}
                 currentView={currentView}
                 setCurrentView={setCurrentView}
                 onProfileClick={handleProfileClick}
                 onLogout={handleLogout}
+                theme={theme}
+                onToggleTheme={toggleTheme}
             />
 
             {showLogoutConfirm && (
@@ -130,6 +144,8 @@ function Home() {
                     setCurrentView={setCurrentView}
                     onOpenSelfChat={handleOpenSelfChat}
                     onLogout={handleLogout}
+                    theme={theme}
+                    onToggleTheme={toggleTheme}
                 />
             )}
         </div>

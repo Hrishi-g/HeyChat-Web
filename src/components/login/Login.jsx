@@ -15,38 +15,20 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
 
-  // OTP Verification flow states
+  const hashIdentifier = (val) => {
+    let h = 2166136261;
+    for (let i = 0; i < val.length; i++) {
+      h ^= val.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  };
+
+  // OTP Verification flow states (hashed key check, no personal info stored)
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
-  const [timer, setTimer] = useState(300); // 5 minutes in seconds
+  const [timer, setTimer] = useState(300);
   const [successMsg, setSuccessMsg] = useState("");
-
-  // Check localStorage for active timer on mobile number changes
-  useEffect(() => {
-    if (form.mblNo) {
-      const savedExpiry = localStorage.getItem(`otp_expiry_${form.mblNo}`);
-      if (savedExpiry) {
-        const expiryTime = parseInt(savedExpiry, 10);
-        const remaining = Math.floor((expiryTime - Date.now()) / 1000);
-        if (remaining > 0) {
-          setOtpSent(true);
-          setTimer(remaining);
-          setSuccessMsg("An active OTP is already sent to this number.");
-          setError("");
-        } else {
-          localStorage.removeItem(`otp_expiry_${form.mblNo}`);
-          setOtpSent(false);
-          setSuccessMsg("");
-        }
-      } else {
-        setOtpSent(false);
-        setSuccessMsg("");
-      }
-    } else {
-      setOtpSent(false);
-      setSuccessMsg("");
-    }
-  }, [form.mblNo]);
 
   // Countdown timer effect
   useEffect(() => {
@@ -56,16 +38,17 @@ function Login() {
         setTimer((prev) => {
           const nextVal = prev - 1;
           if (nextVal <= 0) {
-            localStorage.removeItem(`otp_expiry_${form.mblNo}`);
+            localStorage.removeItem("otp_expiry");
           }
-          return nextVal;
+          return Math.max(nextVal, 0);
         });
       }, 1000);
     } else if (timer === 0) {
+      localStorage.removeItem("otp_expiry");
       clearInterval(interval);
     }
     return () => clearInterval(interval);
-  }, [otpSent, timer, form.mblNo]);
+  }, [otpSent, timer]);
 
   const handleChange = (e) => {
     const updatedForm = {
@@ -73,6 +56,29 @@ function Login() {
       [e.target.name]: e.target.value
     };
     setForm(updatedForm);
+
+    if (e.target.name === "mblNo") {
+      try {
+        const raw = localStorage.getItem("otp_expiry");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const rem = Math.floor((parsed.exp - Date.now()) / 1000);
+          if (rem <= 0) {
+            localStorage.removeItem("otp_expiry");
+          } else if (parsed.h === hashIdentifier(e.target.value)) {
+            setOtpSent(true);
+            setTimer(rem);
+            setSuccessMsg("An active OTP is already sent to this number.");
+            setError("");
+            return;
+          }
+        }
+      } catch {
+        localStorage.removeItem("otp_expiry");
+      }
+      setOtpSent(false);
+      setSuccessMsg("");
+    }
 
     if (!updatedForm.mblNo || !updatedForm.pass) {
       setError("Please fill all the fields");
@@ -121,14 +127,17 @@ function Login() {
       setSuccessMsg(msg);
 
       const expiryTime = Date.now() + seconds * 1000;
-      localStorage.setItem(`otp_expiry_${form.mblNo}`, expiryTime.toString());
+      localStorage.setItem("otp_expiry", JSON.stringify({
+        h: hashIdentifier(form.mblNo),
+        exp: expiryTime
+      }));
 
       setOtpSent(true);
       setTimer(seconds);
       setLoading(false);
     } catch (err) {
       setLoading(false);
-      setError(err.response?.data?.message || err.message || "Failed to send OTP");
+      setError(err.response?.data?.errorMsg || err.response?.data?.message || (typeof err.response?.data === "string" ? err.response.data : "") || err.message || "Failed to send OTP");
     }
   };
 
@@ -153,7 +162,7 @@ function Login() {
       });
 
       if (res.status === 200 || res.status === 201) {
-        localStorage.removeItem(`otp_expiry_${form.mblNo}`);
+        localStorage.removeItem("otp_expiry");
         setSuccess(true);
         setTimeout(() => {
           navigate("/home");
@@ -163,7 +172,7 @@ function Login() {
       }
     } catch (err) {
       setLoading(false);
-      setError(err.response?.data?.message || err.message || "OTP verification failed");
+      setError(err.response?.data?.errorMsg || err.response?.data?.message || (typeof err.response?.data === "string" ? err.response.data : "") || err.message || "OTP verification failed");
     }
   };
 
@@ -175,7 +184,7 @@ function Login() {
 
   return (
     <div className="signup-container">
-      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="signup-card">
+      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="signup-card" autoComplete="off">
         {success && (
           <div className="success-overlay">
             <div className="checkmark-wrapper">
@@ -306,7 +315,14 @@ function Login() {
             <button
               type="button"
               className="app-secondary-btn"
-              onClick={handleSendOtp}
+              onClick={() => {
+                if (!form.mblNo || !form.pass) {
+                  setOtpSent(false);
+                  setError("Please enter your mobile number and password to resend OTP.");
+                  return;
+                }
+                handleSendOtp();
+              }}
               disabled={timer > 0 || loading}
             >
               Resend OTP

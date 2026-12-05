@@ -1,25 +1,26 @@
 .app-sidebar {
-    width: 5%;
-    min-width: 64px;
+    width: 72px;
+    min-width: 72px;
     height: 100vh;
     height: 100dvh;
-    background: #FFFFFF;
-    border-right: 1px solid #E5E7EB;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border-color);
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
     align-items: center;
-    padding: 24px 0;
+    padding: 16px 0;
     flex-shrink: 0;
     z-index: 10;
     box-sizing: border-box;
+    transition: background-color var(--transition-normal), border-color var(--transition-normal);
 }
 
 .sidebar-nav-container {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 20px;
+    gap: 12px;
     width: 100%;
     height: 100%;
 }
@@ -31,43 +32,48 @@
     justify-content: center;
     gap: 4px;
     cursor: pointer;
-    width: 64px;
-    height: 64px;
-    border-radius: 20px;
-    transition: all 0.2s ease;
-    color: #4B5563;
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    border: 1px solid transparent;
+    background: transparent;
+    transition: all var(--transition-fast);
+    color: var(--text-secondary);
+    padding: 0;
 }
 
 .sidebar-icon-wrapper svg {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
 }
 
 .sidebar-icon-label {
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .sidebar-icon-wrapper:hover {
-    background-color: rgba(210, 248, 48, 0.2);
-    color: #111827;
+    background-color: var(--bg-hover);
+    color: var(--text-primary);
 }
 
 .sidebar-icon-wrapper.active {
-    background-color: #D2F830;
-    color: #111827;
-    border: 1.5px solid #111827;
-    box-shadow: 0 4px 12px rgba(210, 248, 48, 0.3);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.sidebar-icon-wrapper.theme-toggle-item {
+    margin-top: auto;
 }
 
 .sidebar-icon-wrapper.logout-item {
-    margin-top: auto;
-    color: #EF4444;
+    color: var(--error);
 }
 
 .sidebar-icon-wrapper.logout-item:hover {
-    background-color: #FEE2E2;
-    color: #DC2626;
+    background-color: rgba(220, 38, 38, 0.12);
+    color: var(--error);
 }
 
 .sidebar-profile-avatar-wrapper {
@@ -104,19 +110,19 @@
     z-index: 10;
 }
 
-/* Floating Bottom Navigation Bar (Matching Mobile App Image 3) */
+/* Floating Bottom Navigation Pill (Mobile Only) */
 @media (max-width: 768px) {
     .app-sidebar {
         flex-direction: row !important;
         width: auto !important;
-        min-width: 280px !important;
-        height: 56px !important;
+        min-width: 136px !important;
+        height: 50px !important;
         padding: 4px 8px !important;
-        border: 1.5px solid #111827 !important;
-        background: #FFFFFF !important;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+        border: 1px solid var(--border-color) !important;
+        background: var(--bg-surface) !important;
+        box-shadow: var(--shadow-md) !important;
         position: fixed !important;
-        bottom: 20px !important;
+        bottom: 18px !important;
         left: 50% !important;
         transform: translateX(-50%) !important;
         border-radius: 99px !important;
@@ -129,37 +135,35 @@
         flex-direction: row !important;
         width: 100% !important;
         height: 100% !important;
-        gap: 6px !important;
-        justify-content: center !important;
+        gap: 24px !important;
+        justify-content: space-between !important;
     }
 
     .sidebar-icon-wrapper {
         flex: initial !important;
         flex-direction: row !important;
-        gap: 6px !important;
-        height: 44px !important;
-        padding: 0 14px !important;
-        border-radius: 99px !important;
-        width: auto !important;
+        gap: 0 !important;
+        width: 40px !important;
+        height: 40px !important;
+        padding: 0 !important;
+        border-radius: 50% !important;
         background: transparent !important;
         box-shadow: none !important;
-        color: #4B5563 !important;
+        color: var(--text-secondary) !important;
+    }
+
+    .sidebar-icon-label {
+        display: none !important;
+    }
+
+    .sidebar-icon-wrapper.theme-toggle-item,
+    .sidebar-icon-wrapper.logout-item {
+        display: none !important;
     }
 
     .sidebar-icon-wrapper.active {
-        background-color: #D2F830 !important;
-        color: #111827 !important;
-        border: 1.5px solid #111827 !important;
-        font-weight: 800 !important;
-    }
-
-    .sidebar-icon-wrapper.logout-item {
-        margin-top: 0 !important;
-        color: #EF4444 !important;
-    }
-
-    .sidebar-icon-wrapper.logout-item:hover {
-        background-color: #FEE2E2 !important;
-        color: #DC2626 !important;
+        background-color: var(--accent-soft) !important;
+        color: var(--accent) !important;
+        border: 1px solid var(--accent) !important;
     }
 }
