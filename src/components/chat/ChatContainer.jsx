@@ -26,6 +26,16 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     const [searchQuery, setSearchQuery] = useState("");
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
+    const [previewImageUrl, setPreviewImageUrl] = useState(null);
+
+    useEffect(() => {
+        if (!previewImageUrl) return;
+        const onKeyDown = (e) => {
+            if (e.key === "Escape") setPreviewImageUrl(null);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+    }, [previewImageUrl]);
 
     useEffect(() => {
         if (toastMsg) {
@@ -682,6 +692,33 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                 </div>
             )}
 
+            {/* Full-Screen Image Preview Modal */}
+            {previewImageUrl && (
+                <div
+                    className="chat-image-lightbox-overlay"
+                    onClick={() => setPreviewImageUrl(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Image preview"
+                >
+                    <button
+                        type="button"
+                        className="chat-image-lightbox-close"
+                        onClick={() => setPreviewImageUrl(null)}
+                        aria-label="Close image preview"
+                        title="Close"
+                    >
+                        <X size={22} />
+                    </button>
+                    <img
+                        src={previewImageUrl}
+                        alt="Full view"
+                        className="chat-image-lightbox-img"
+                        onClick={(e) => e.stopPropagation()}
+                    />
+                </div>
+            )}
+
             {/* Delete Message Confirmation Modal */}
             {showDeleteModal && msgToDelete && (
                 <div className="searchUser-overlay" onClick={() => setShowDeleteModal(false)}>
@@ -892,7 +929,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                                             src={msg.msg.slice(8)}
                                                                             alt="Attachment"
                                                                             className="chat-message-image"
-                                                                            onClick={() => window.open(msg.msg.slice(8), "_blank")}
+                                                                            onClick={() => setPreviewImageUrl(msg.msg.slice(8))}
                                                                         />
                                                                     ) : (
                                                                         <span className="message-text-content">{msg.msg}</span>
@@ -971,7 +1008,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                         <textarea
                                             ref={textareaRef}
                                             rows={1}
-                                            placeholder="Type a message... (Enter to send, Shift+Enter for new line)"
+                                            placeholder="Type a message..."
                                             value={typedMsg}
                                             onChange={(e) => setTypedMsg(e.target.value)}
                                             onKeyDown={handleComposerKeyDown}
