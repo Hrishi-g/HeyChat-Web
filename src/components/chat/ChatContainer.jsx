@@ -885,7 +885,9 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                         <div className={`message-row ${msg.sender === myMobileNo ? "sent" : "received"}`}>
                                                             <div className="message-bubble-wrapper">
                                                                 <div className="message-bubble-app">
-                                                                    {msg.msg?.startsWith("__IMG__:") ? (
+                                                                    {msg.isDeletedForEveryone ? (
+                                                                        <span className="message-text-content" style={{ fontStyle: "italic", opacity: 0.75 }}>This message was deleted</span>
+                                                                    ) : msg.msg?.startsWith("__IMG__:") ? (
                                                                         <img
                                                                             src={msg.msg.slice(8)}
                                                                             alt="Attachment"
