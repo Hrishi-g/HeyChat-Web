@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import axios from "axios";
 import imageCompression from "browser-image-compression";
-import { Copy, Pencil, Trash2, Search, X, Plus, PanelLeft } from "lucide-react";
+import { Copy, Pencil, Trash2, Search, X, Plus, PanelLeft, Reply } from "lucide-react";
 import api from "../../api/api";
 import "./ChatContainer.css";
 
@@ -27,6 +27,11 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
     const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
     const [previewImageUrl, setPreviewImageUrl] = useState(null);
+    const [replyingToMsg, setReplyingToMsg] = useState(null);
+    const [activeActionsMsgId, setActiveActionsMsgId] = useState(null);
+    const [swipeState, setSwipeState] = useState({ msgId: null, offset: 0 });
+    const longPressTimerRef = useRef(null);
+    const touchStartRef = useRef({ x: 0, y: 0, msgId: null });
 
     useEffect(() => {
         if (!previewImageUrl) return;
@@ -85,7 +90,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
     }, [messages]);
 
     useEffect(() => {
-        const handleOutsideClick = () => setActiveMenuMsgId(null);
+        const handleOutsideClick = () => setActiveActionsMsgId(null);
         document.addEventListener("click", handleOutsideClick);
         return () => document.removeEventListener("click", handleOutsideClick);
     }, []);
@@ -404,8 +409,41 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
         }
     };
 
+    const parseMessageContent = (rawMsg) => {
+        if (!rawMsg || typeof rawMsg !== "string") return { reply: null, body: rawMsg || "" };
+        if (rawMsg.startsWith("__REPLY__:")) {
+            const endIdx = rawMsg.indexOf("__ENDREPLY__");
+            if (endIdx !== -1) {
+                try {
+                    const reply = JSON.parse(rawMsg.slice(10, endIdx));
+                    return { reply, body: rawMsg.slice(endIdx + 12) };
+                } catch {
+                    return { reply: null, body: rawMsg };
+                }
+            }
+        }
+        return { reply: null, body: rawMsg };
+    };
+
+    const getPreviewText = (rawMsg) => {
+        const { body } = parseMessageContent(rawMsg);
+        if (body?.startsWith("__IMG__:")) return "📷 Photo";
+        return body || "";
+    };
+
     const sendChatPayload = (content) => {
         if (!content || !selectedUser) return;
+
+        let finalContent = content;
+        if (replyingToMsg) {
+            const replyMeta = {
+                toId: replyingToMsg.msgId,
+                toSender: replyingToMsg.sender,
+                toText: getPreviewText(replyingToMsg.msg)
+            };
+            finalContent = `__REPLY__:${JSON.stringify(replyMeta)}__ENDREPLY__${content}`;
+            setReplyingToMsg(null);
+        }
 
         const clientMsgId = crypto.randomUUID();
         const timestampStr = new Date().toISOString();
@@ -413,7 +451,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
             msgId: clientMsgId,
             sender: myMobileNo,
             receiver: selectedUser,
-            msg: content,
+            msg: finalContent,
             sentTime: timestampStr,
             status: "PENDING"
         };
@@ -426,7 +464,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                 type: "CHAT",
                 sender: myMobileNo,
                 receiver: selectedUser,
-                message: content
+                message: finalContent
             }));
         }
     };
@@ -438,8 +476,12 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
 
         if (editingMsg) {
             const targetId = editingMsg.msgId;
+            const { reply } = parseMessageContent(editingMsg.msg);
+            const updatedContent = reply
+                ? `__REPLY__:${JSON.stringify(reply)}__ENDREPLY__${cleaned}`
+                : cleaned;
             setMessages((prev) =>
-                prev.map((m) => (m.msgId === targetId ? { ...m, msg: cleaned, isEdited: true } : m))
+                prev.map((m) => (m.msgId === targetId ? { ...m, msg: updatedContent, isEdited: true } : m))
             );
             if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
                 socketRef.current.send(JSON.stringify({
@@ -447,7 +489,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                     type: "EDIT",
                     sender: myMobileNo,
                     receiver: selectedUser,
-                    message: cleaned
+                    message: updatedContent
                 }));
             }
             setEditingMsg(null);
@@ -473,24 +515,74 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
         el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
     }, [typedMsg]);
 
-    const handleCopyMessage = async (text) => {
+    const handleCopyMessage = async (rawMsg) => {
+        setActiveActionsMsgId(null);
         try {
-            await navigator.clipboard.writeText(text);
+            const { body } = parseMessageContent(rawMsg);
+            await navigator.clipboard.writeText(body);
             setToastMsg("Copied to clipboard");
         } catch {
             setToastMsg("Failed to copy");
         }
     };
 
+    const handleStartReply = (msg) => {
+        setActiveActionsMsgId(null);
+        setEditingMsg(null);
+        setReplyingToMsg(msg);
+        textareaRef.current?.focus();
+    };
+
     const handleStartEdit = (msg) => {
+        setActiveActionsMsgId(null);
+        setReplyingToMsg(null);
+        const { body } = parseMessageContent(msg.msg);
         setEditingMsg(msg);
-        setTypedMsg(msg.msg || "");
+        setTypedMsg(body);
         textareaRef.current?.focus();
     };
 
     const handleDeleteClick = (msg) => {
+        setActiveActionsMsgId(null);
         setMsgToDelete(msg);
         setShowDeleteModal(true);
+    };
+
+    const handleBubbleTouchStart = (e, msg) => {
+        if (msg.isDeletedForEveryone) return;
+        const touch = e.touches[0];
+        touchStartRef.current = { x: touch.clientX, y: touch.clientY, msgId: msg.msgId };
+        if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+        longPressTimerRef.current = setTimeout(() => {
+            setActiveActionsMsgId(msg.msgId);
+        }, 450);
+    };
+
+    const handleBubbleTouchMove = (e, msg) => {
+        if (msg.isDeletedForEveryone || touchStartRef.current.msgId !== msg.msgId) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartRef.current.x;
+        const dy = touch.clientY - touchStartRef.current.y;
+        if (Math.abs(dx) > 8 || Math.abs(dy) > 8) {
+            if (longPressTimerRef.current) {
+                clearTimeout(longPressTimerRef.current);
+                longPressTimerRef.current = null;
+            }
+        }
+        if (dx > 10 && dx > Math.abs(dy)) {
+            setSwipeState({ msgId: msg.msgId, offset: Math.min(dx, 64) });
+        }
+    };
+
+    const handleBubbleTouchEnd = (msg) => {
+        if (longPressTimerRef.current) {
+            clearTimeout(longPressTimerRef.current);
+            longPressTimerRef.current = null;
+        }
+        if (swipeState.msgId === msg.msgId && swipeState.offset >= 45) {
+            handleStartReply(msg);
+        }
+        setSwipeState({ msgId: null, offset: 0 });
     };
 
     const executeDeleteMessage = (deleteType) => {
@@ -849,7 +941,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                         </div>
                                         <div className="bottom-row">
                                             <span className="last-msg">
-                                                {chat.lastMsg?.startsWith("__IMG__:") ? "📷 Photo" : chat.lastMsg}
+                                                {getPreviewText(chat.lastMsg)}
                                             </span>
                                         </div>
                                     </div>
@@ -900,7 +992,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                 </div>
                             </div>
 
-                            <div className="chat-body-app">
+                            <div className="chat-body-app" onClick={() => activeActionsMsgId && setActiveActionsMsgId(null)}>
                                 <div className="chat-messages-inner">
                                     {(() => {
                                         let lastDateStr = null;
@@ -912,6 +1004,10 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                 if (msgDateStr) {
                                                     lastDateStr = msgDateStr;
                                                 }
+                                                const { reply, body } = parseMessageContent(msg.msg);
+                                                const isImageBody = body?.startsWith("__IMG__:");
+                                                const isActionsActive = activeActionsMsgId === msg.msgId;
+                                                const swipeOffset = swipeState.msgId === msg.msgId ? swipeState.offset : 0;
                                                 return (
                                                     <React.Fragment key={msg.msgId || id}>
                                                         {showSeparator && (
@@ -919,20 +1015,43 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                                 <span>{msgDateStr}</span>
                                                             </div>
                                                         )}
-                                                        <div className={`message-row ${msg.sender === myMobileNo ? "sent" : "received"}`}>
-                                                            <div className="message-bubble-wrapper">
+                                                        <div
+                                                            className={`message-row ${msg.sender === myMobileNo ? "sent" : "received"} ${isActionsActive ? "actions-active" : ""}`}
+                                                            onClick={(e) => {
+                                                                if (isActionsActive) e.stopPropagation();
+                                                            }}
+                                                        >
+                                                            <div
+                                                                className="message-bubble-wrapper"
+                                                                style={{
+                                                                    transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
+                                                                    transition: swipeOffset ? "none" : "transform 180ms ease"
+                                                                }}
+                                                                onTouchStart={(e) => handleBubbleTouchStart(e, msg)}
+                                                                onTouchMove={(e) => handleBubbleTouchMove(e, msg)}
+                                                                onTouchEnd={() => handleBubbleTouchEnd(msg)}
+                                                                onTouchCancel={() => handleBubbleTouchEnd(msg)}
+                                                            >
                                                                 <div className="message-bubble-app">
+                                                                    {!msg.isDeletedForEveryone && reply && (
+                                                                        <div className="reply-quote-box">
+                                                                            <span className="reply-quote-sender">
+                                                                                {reply.toSender === myMobileNo ? "You" : (selectedUserNameMOb || reply.toSender)}
+                                                                            </span>
+                                                                            <span className="reply-quote-text">{reply.toText}</span>
+                                                                        </div>
+                                                                    )}
                                                                     {msg.isDeletedForEveryone ? (
                                                                         <span className="message-text-content" style={{ fontStyle: "italic", opacity: 0.75 }}>This message was deleted</span>
-                                                                    ) : msg.msg?.startsWith("__IMG__:") ? (
+                                                                    ) : isImageBody ? (
                                                                         <img
-                                                                            src={msg.msg.slice(8)}
+                                                                            src={body.slice(8)}
                                                                             alt="Attachment"
                                                                             className="chat-message-image"
-                                                                            onClick={() => setPreviewImageUrl(msg.msg.slice(8))}
+                                                                            onClick={() => setPreviewImageUrl(body.slice(8))}
                                                                         />
                                                                     ) : (
-                                                                        <span className="message-text-content">{msg.msg}</span>
+                                                                        <span className="message-text-content">{body}</span>
                                                                     )}
                                                                     <div className="message-meta-app">
                                                                         {msg.isEdited && <span className="message-edited-tag">edited</span>}
@@ -942,7 +1061,16 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                                 </div>
                                                                 {!msg.isDeletedForEveryone && (
                                                                     <div className="message-hover-actions" role="toolbar" aria-label="Message actions">
-                                                                        {!msg.msg?.startsWith("__IMG__:") && (
+                                                                        <button
+                                                                            type="button"
+                                                                            className="msg-action-icon-btn"
+                                                                            onClick={() => handleStartReply(msg)}
+                                                                            title="Reply"
+                                                                            aria-label="Reply"
+                                                                        >
+                                                                            <Reply size={14} />
+                                                                        </button>
+                                                                        {!isImageBody && (
                                                                             <button
                                                                                 type="button"
                                                                                 className="msg-action-icon-btn"
@@ -953,7 +1081,7 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
                                                                                 <Copy size={14} />
                                                                             </button>
                                                                         )}
-                                                                        {msg.sender === myMobileNo && !msg.msg?.startsWith("__IMG__:") && (
+                                                                        {msg.sender === myMobileNo && !isImageBody && (
                                                                             <button
                                                                                 type="button"
                                                                                 className="msg-action-icon-btn"
@@ -987,6 +1115,24 @@ function ChatContainer({ isVisible, myMobileNo, myName, autoOpenChatUser, setAut
 
                             {/* Message Composer */}
                             <div className="composer-outer-container">
+                                {replyingToMsg && (
+                                    <div className="replying-banner">
+                                        <div className="replying-banner-info">
+                                            <span className="replying-banner-sender">
+                                                Replying to {replyingToMsg.sender === myMobileNo ? "You" : (selectedUserNameMOb || replyingToMsg.sender)}
+                                            </span>
+                                            <span className="replying-banner-text">{getPreviewText(replyingToMsg.msg)}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            className="editing-cancel-btn"
+                                            onClick={() => setReplyingToMsg(null)}
+                                            aria-label="Cancel reply"
+                                        >
+                                            <X size={14} />
+                                        </button>
+                                    </div>
+                                )}
                                 {editingMsg && (
                                     <div className="editing-banner">
                                         <span>Editing message</span>

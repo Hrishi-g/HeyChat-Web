@@ -21,7 +21,16 @@ function Signup() {
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
 
-  // OTP Verification flow states
+  const hashIdentifier = (val) => {
+    let h = 2166136261;
+    for (let i = 0; i < val.length; i++) {
+      h ^= val.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(16);
+  };
+
+  // OTP Verification flow states (hashed key check, no personal info stored)
   const [otpSent, setOtpSent] = useState(false);
   const [otp, setOtp] = useState("");
   const [timer, setTimer] = useState(300);
@@ -32,9 +41,16 @@ function Signup() {
     let interval = null;
     if (otpSent && timer > 0) {
       interval = setInterval(() => {
-        setTimer((prev) => prev - 1);
+        setTimer((prev) => {
+          const nextVal = prev - 1;
+          if (nextVal <= 0) {
+            localStorage.removeItem("signup_otp_expiry");
+          }
+          return Math.max(nextVal, 0);
+        });
       }, 1000);
     } else if (timer === 0) {
+      localStorage.removeItem("signup_otp_expiry");
       clearInterval(interval);
     }
     return () => clearInterval(interval);
@@ -46,6 +62,29 @@ function Signup() {
       [e.target.name]: e.target.value
     };
     setForm(updatedForm);
+
+    if (e.target.name === "mblNo") {
+      try {
+        const raw = localStorage.getItem("signup_otp_expiry");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const rem = Math.floor((parsed.exp - Date.now()) / 1000);
+          if (rem <= 0) {
+            localStorage.removeItem("signup_otp_expiry");
+          } else if (parsed.h === hashIdentifier(e.target.value)) {
+            setOtpSent(true);
+            setTimer(rem);
+            setSuccessMsg("An active OTP is already sent to your email.");
+            setError("");
+            return;
+          }
+        }
+      } catch {
+        localStorage.removeItem("signup_otp_expiry");
+      }
+      setOtpSent(false);
+      setSuccessMsg("");
+    }
 
     if (!updatedForm.name || !updatedForm.email || !updatedForm.mblNo || !updatedForm.pass || !updatedForm.confirmPass) {
       setError("Please fill all the fields");
@@ -109,6 +148,12 @@ function Signup() {
           msg = res.data;
         }
       }
+      const expiryTime = new Date().getTime() + seconds * 1000;
+      localStorage.setItem("signup_otp_expiry", JSON.stringify({
+        h: hashIdentifier(form.mblNo),
+        exp: expiryTime
+      }));
+
       setSuccessMsg(msg);
       setOtpSent(true);
       setTimer(seconds);
@@ -153,6 +198,7 @@ function Signup() {
       });
 
       if (res.status === 200 || res.status === 201) {
+        localStorage.removeItem("signup_otp_expiry");
         setSuccess(true);
         setTimeout(() => {
           navigate("/");
@@ -399,7 +445,14 @@ function Signup() {
             <button
               type="button"
               className="app-secondary-btn"
-              onClick={handleSendOtp}
+              onClick={() => {
+                if (!form.name || !form.email || !form.mblNo || !form.pass || !form.confirmPass) {
+                  setOtpSent(false);
+                  setError("Please fill your signup details to resend OTP.");
+                  return;
+                }
+                handleSendOtp();
+              }}
               disabled={timer > 0 || loading}
             >
               Resend OTP
