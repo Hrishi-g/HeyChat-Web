@@ -10,6 +10,7 @@ import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 @Repository
 public interface RegisteredUsersRepo extends JpaRepository<RegisteredUsers, Long> {
@@ -25,5 +26,8 @@ public interface RegisteredUsersRepo extends JpaRepository<RegisteredUsers, Long
     boolean existsByEmail(String email);
 
     boolean existsByMblNo(String mblNo);
+
+    @Query("SELECT u.mblNo, u.email FROM RegisteredUsers u WHERE u.mblNo = :mblNo OR (:email IS NOT NULL AND u.email = :email)")
+    List<Object[]> findExistingMblOrEmail(@Param("mblNo") String mblNo, @Param("email") String email);
 
 }

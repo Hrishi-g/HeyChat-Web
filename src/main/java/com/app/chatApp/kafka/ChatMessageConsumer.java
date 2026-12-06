@@ -1,3 +1,4 @@
+/*
 package com.app.chatApp.kafka;
 
 import org.springframework.kafka.annotation.KafkaListener;
@@ -85,3 +86,4 @@ public class ChatMessageConsumer {
         homeMessageListRepo.save(home);
     }
 }
+*/

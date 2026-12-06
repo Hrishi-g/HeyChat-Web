@@ -8,29 +8,48 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.app.chatApp.dto.ExceptionDto;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<String> handleValidationExceptions(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ExceptionDto> handleValidationExceptions(MethodArgumentNotValidException ex) {
         String errorMessage = "Insufficient Credentials";
-        return ResponseEntity.badRequest().body(errorMessage);
+        if (ex.getBindingResult().hasFieldErrors() && ex.getBindingResult().getFieldError() != null) {
+            String fieldMsg = ex.getBindingResult().getFieldError().getDefaultMessage();
+            if (fieldMsg != null && !fieldMsg.isBlank()) {
+                errorMessage = fieldMsg;
+            }
+        }
+        return ResponseEntity.badRequest()
+                .body(new ExceptionDto(HttpStatus.BAD_REQUEST.toString(), errorMessage));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<String> handleResponseStatusException(ResponseStatusException ex) {
+    public ResponseEntity<ExceptionDto> handleResponseStatusException(ResponseStatusException ex) {
         String message = ex.getReason() != null ? ex.getReason() : ex.getMessage();
-        return ResponseEntity.status(ex.getStatusCode()).body(message);
+        return ResponseEntity.status(ex.getStatusCode())
+                .body(new ExceptionDto(ex.getStatusCode().toString(), message));
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<String> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
+    public ResponseEntity<ExceptionDto> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
         String msg = ex.getMessage() != null ? ex.getMessage().toLowerCase() : "";
+        String errorMessage = "User email already registered";
         if (msg.contains("email")) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("User email already registered");
+            errorMessage = "User email already registered";
         } else if (msg.contains("mbl") || msg.contains("mobile")) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("User mobile number already registered");
+            errorMessage = "User mobile number already registered";
         }
-        return ResponseEntity.status(HttpStatus.CONFLICT).body("User email already registered");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ExceptionDto(HttpStatus.CONFLICT.toString(), errorMessage));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ExceptionDto> handleGenericException(Exception ex) {
+        String message = ex.getMessage() != null ? ex.getMessage() : "Internal server error";
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ExceptionDto(HttpStatus.INTERNAL_SERVER_ERROR.toString(), message));
     }
 }

@@ -1,3 +1,4 @@
+/*
 package com.app.chatApp.kafka;
 
 import org.springframework.kafka.annotation.KafkaListener;
@@ -30,3 +31,4 @@ public class EmailOtpConsumer {
         }
     }
 }
+*/

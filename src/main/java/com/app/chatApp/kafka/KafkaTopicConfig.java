@@ -1,3 +1,4 @@
+/*
 package com.app.chatApp.kafka;
 
 import org.apache.kafka.clients.admin.NewTopic;
@@ -24,3 +25,4 @@ public class KafkaTopicConfig {
                 .build();
     }
 }
+*/

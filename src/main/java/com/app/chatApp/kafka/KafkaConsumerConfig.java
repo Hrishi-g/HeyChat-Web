@@ -1,3 +1,4 @@
+/*
 package com.app.chatApp.kafka;
 
 import java.util.HashMap;
@@ -115,3 +116,4 @@ public class KafkaConsumerConfig {
         return new DefaultErrorHandler(recoverer, backOff);
     }
 }
+*/

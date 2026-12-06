@@ -1,3 +1,4 @@
+/*
 package com.app.chatApp.kafka;
 
 import java.io.File;
@@ -62,3 +63,4 @@ public class KafkaClasspathCertConfig {
         }
     }
 }
+*/

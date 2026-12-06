@@ -3,6 +3,7 @@ package com.app.chatApp.service;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.MessagingException;
@@ -20,8 +21,8 @@ public class EmailService {
         this.javaMailSender = javaMailSender;
     }
 
+    @Async
     public void sendLoginOTP(String toEmail, String otp, String name) {
-        // System.out.println("Sending login OTP email to: " + toEmail);
         try {
             MimeMessage mimeMessage = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
@@ -35,16 +36,14 @@ public class EmailService {
             helper.setText(htmlContent, true); // 'true' enables HTML rendering
 
             javaMailSender.send(mimeMessage);
-            // System.out.println("Successfully sent login OTP email to: " + toEmail);
         } catch (MessagingException e) {
-            // System.err.println("Failed to send login OTP: " + e.getMessage());
             throw new RuntimeException("Failed to send email", e);
         }
     }
 
     // --- 2. SIGNUP METHOD ---
+    @Async
     public void sendSignupOTP(String toEmail, String otp, String name) {
-        // System.out.println("Sending signup verification email to: " + toEmail);
         try {
             MimeMessage mimeMessage = javaMailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
@@ -58,9 +57,7 @@ public class EmailService {
             helper.setText(htmlContent, true); // 'true' enables HTML rendering
 
             javaMailSender.send(mimeMessage);
-            // System.out.println("Successfully sent signup verification email to: " + toEmail);
         } catch (MessagingException e) {
-            // System.err.println("Failed to send signup OTP: " + e.getMessage());
             throw new RuntimeException("Failed to send email", e);
         }
     }
@@ -82,25 +79,25 @@ public class EmailService {
                       
                       <!-- Header Banner -->
                       <tr>
-                        <td style="background: linear-gradient(135deg, #6d28d9, #4f46e5); padding: 32px; text-align: center;">
-                          <h1 style="margin: 0; font-size: 24px; font-weight: 700; color: #ffffff;">HeyChat</h1>
-                          <p style="margin: 4px 0 0 0; font-size: 13px; color: #e0e7ff; text-transform: uppercase; letter-spacing: 0.5px;">%s Verification</p>
+                        <td style="background: linear-gradient(135deg, #0F172A, #2563EB); padding: 32px; text-align: center;">
+                          <h1 style="margin: 0; font-size: 24px; font-weight: 600; color: #ffffff;">HeyChat</h1>
+                          <p style="margin: 4px 0 0 0; font-size: 13px; color: #dbeafe; text-transform: uppercase; letter-spacing: 0.5px;">%s Verification</p>
                         </td>
                       </tr>
 
                       <!-- Body -->
                       <tr>
                         <td style="padding: 32px; text-align: left;">
-                          <h2 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 600; color: #1e293b;">Hello %s,</h2>
-                          <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #475569;">
-                            Please use the verification code below to complete your %s on  HeyChat:
+                          <h2 style="margin: 0 0 12px 0; font-size: 18px; font-weight: 600; color: #171717;">Hello %s,</h2>
+                          <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #525252;">
+                            Please use the verification code below to complete your %s on HeyChat:
                           </p>
 
                           <!-- OTP Box -->
                           <table width="100%%" border="0" cellspacing="0" cellpadding="0">
                             <tr>
-                              <td align="center" style="background-color: #f8fafc; border: 2px dashed #cbd5e1; border-radius: 8px; padding: 18px;">
-                                <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #4f46e5;">
+                              <td align="center" style="background-color: #f8fafc; border: 1px solid #e5e5e5; border-radius: 10px; padding: 18px;">
+                                <span style="font-family: monospace; font-size: 32px; font-weight: 700; letter-spacing: 8px; color: #2563EB;">
                                   %s
                                 </span>
                               </td>

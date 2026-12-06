@@ -2,6 +2,9 @@ spring:
   application:
     name: chatApp
 
+  cache:
+    type: simple
+
   config:
     import: optional:file:.env[.properties]
 
@@ -14,9 +17,10 @@ spring:
       maximum-pool-size: 5
       minimum-idle: 1
       idle-timeout: 300000
-      max-lifetime: 1800000
-      connection-timeout: 30000
-      keepalive-time: 60000
+      max-lifetime: 600000
+      connection-timeout: 10000
+      validation-timeout: 3000
+      keepalive-time: 30000
 
   jpa:
     show-sql: ${JPA_HIBERNATE_SHOW_SQL}
@@ -37,52 +41,47 @@ spring:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
       mail.smtp.ssl.enable: false
-      # mail.smtp.ssl.trust: ${EMAIL_HOST}
       mail.debug: false
 
-  data:
-    redis:
-      # host: ${SPRING_DATA_REDIS_HOST:redis}
-      # port: ${SPRING_DATA_REDIS_PORT:6379}
-      url: ${SPRING_DATA_REDIS_URL}
-      ssl: 
-        enabled: ${SPRING_DATA_REDIS_SSL}
-      lettuce:
-        pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 1
-          max-wait: 2000ms
-  kafka:
-    bootstrap-servers: ${SPRING_KAFKA_AIVEN_SERVICE_URI}
+  # data:
+  #   redis:
+  #     # host: ${SPRING_DATA_REDIS_HOST:redis}
+  #     # port: ${SPRING_DATA_REDIS_PORT:6379}
+  #     url: ${SPRING_DATA_REDIS_URL}
+  #     ssl: 
+  #       enabled: ${SPRING_DATA_REDIS_SSL}
+  #     lettuce:
+  #       pool:
+  #         max-active: 8
+  #         max-idle: 8
+  #         min-idle: 1
+  #         max-wait: 2000ms
+  # kafka:
+  #   bootstrap-servers: ${SPRING_KAFKA_AIVEN_SERVICE_URI}
 
-    properties:
-      security.protocol: SASL_SSL
-      sasl.mechanism: SCRAM-SHA-256
-      sasl.jaas.config: >-
-        org.apache.kafka.common.security.scram.ScramLoginModule required
-        username="${SPRING_KAFKA_USER:avnadmin}"
-        password="${SPRING_KAFKA_PASSWORD}";
+    # properties:
+    #   security.protocol: SASL_SSL
+    #   sasl.mechanism: SCRAM-SHA-256
+    #   sasl.jaas.config: >-
+    #     org.apache.kafka.common.security.scram.ScramLoginModule required
+    #     username="${SPRING_KAFKA_USER:avnadmin}"
+    #     password="${SPRING_KAFKA_PASSWORD}";
 
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-      properties: 
-        "max.block.ms": 3000
-    consumer:
-      group-id: chat-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+    # producer:
+    #   key-serializer: org.apache.kafka.common.serialization.StringSerializer
+    #   value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    #   properties: 
+    #     "max.block.ms": 3000
+    # consumer:
+    #   group-id: chat-group
+    #   auto-offset-reset: earliest
+    #   key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    #   value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
 jwt:
   secret: ${JWT_SECRET}
 
 chat:
   secret: ${MSG_ENCRYPTION_SECRET}
-
-msg:
-  api-key: ${MSG_API_KEY}
-  device-key: ${MSG_DEVICE_KEY}
 
 cors:
   allowed-origins: ${ALLOWED_CORS_ORIGINS:http://localhost:5173,http://localhost:4000}
@@ -110,6 +109,10 @@ management:
   health:
     probes:
       enabled: true
+
+server:
+  error:
+    include-message: always
 
 logging:
   level:

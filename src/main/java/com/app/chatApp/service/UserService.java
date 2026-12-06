@@ -65,8 +65,6 @@ public class UserService {
 
     @Cacheable(cacheNames = "profile", key = "#userId")
     public UserDto getProfile(Long userId) {
-        // System.out.println(">>> Fetching profile from database for userId: " + userId
-        // + " (Cache Miss!)");
         Optional<RegisteredUsers> user = registeredUsersRepo.findById(userId);
         if (user.isEmpty()) {
             return null;

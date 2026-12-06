@@ -233,8 +233,6 @@ public class ChatHandler extends TextWebSocketHandler {
                 try {
                     receiverSession.sendMessage(new TextMessage(chatJson));
                 } catch (Exception e) {
-                    e.printStackTrace();
-                    // System.err.println("Failed to deliver message to receiver socket: " + e.getMessage());
                     users.remove(msg.getReceiver(), receiverSession);
                     broadcastUserStatus(msg.getReceiver(), "OFFLINE");
                 }
