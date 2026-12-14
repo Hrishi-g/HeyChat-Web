@@ -1,0 +1,492 @@
+/* --- Profile Page (Aligned with design.md) --- */
+
+.profile-page-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 24px 20px 80px;
+    box-sizing: border-box;
+    z-index: 2;
+    position: relative;
+}
+
+.profile-card-container {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* Header Row */
+.profile-app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 48px;
+}
+
+.profile-back-btn,
+.profile-header-actions button {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-btn);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.profile-back-btn:hover,
+.profile-header-actions button:hover {
+    background: var(--bg-hover);
+    border-color: var(--text-secondary);
+}
+
+.profile-app-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+/* Profile Avatar Summary Section */
+.profile-header-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 24px 16px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sm);
+}
+
+.avatar-ring {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background-color: var(--accent-soft);
+    border: 2px solid var(--border-color);
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    transition: border-color var(--transition-fast);
+}
+
+.avatar-ring:hover {
+    border-color: var(--accent);
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.avatar-initial {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.avatar-loading {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.avatar-badge-camera {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    background-color: var(--accent);
+    color: #FFFFFF;
+    border: 2px solid var(--bg-surface);
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+}
+
+.change-photo-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn);
+    padding: 6px 12px;
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    margin-top: 14px;
+    transition: background-color var(--transition-fast);
+}
+
+.change-photo-btn:hover {
+    background: var(--bg-hover);
+}
+
+.profile-user-name {
+    margin: 14px 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+}
+
+.profile-user-detail {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+}
+
+/* Personal Information Card */
+.personal-info-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.card-section-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+/* 2-Column Grid for Input Fields */
+.profile-form-grid-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px 20px;
+    width: 100%;
+}
+
+@media (max-width: 600px) {
+    .profile-form-grid-2col {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+}
+
+.profile-input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    position: relative;
+    width: 100%;
+}
+
+.field-floating-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+}
+
+.app-profile-input-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-input);
+    background-color: var(--bg-surface);
+    box-sizing: border-box;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    height: 44px;
+    padding: 0 12px;
+}
+
+.app-profile-input-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.app-profile-input-field.disabled-field {
+    background-color: var(--bg-sidebar);
+    border-color: var(--border-color);
+}
+
+.input-field-icon {
+    display: flex;
+    align-items: center;
+    color: var(--text-secondary);
+    margin-right: 10px;
+    flex-shrink: 0;
+}
+
+.app-profile-input-field input {
+    width: 100%;
+    border: none !important;
+    background: transparent !important;
+    font-size: 14.5px;
+    font-weight: 400;
+    font-family: inherit;
+    color: var(--text-primary);
+    outline: none !important;
+    padding: 0;
+}
+
+.app-profile-input-field input:disabled {
+    color: var(--text-secondary);
+    cursor: not-allowed;
+}
+
+.field-helper-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-weight: 400;
+}
+
+/* Custom Dropdown Styling */
+.custom-dropdown-container {
+    position: relative;
+    width: 100%;
+}
+
+.custom-dropdown-header {
+    cursor: pointer;
+}
+
+.dropdown-label-text {
+    flex: 1;
+    font-size: 14.5px;
+    font-weight: 400;
+    color: var(--text-primary);
+}
+
+.dropdown-chevron {
+    color: var(--text-secondary);
+    transition: transform var(--transition-fast);
+}
+
+.dropdown-chevron.open {
+    transform: rotate(180deg);
+}
+
+.dropdown-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+}
+
+.custom-dropdown-options {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-input);
+    box-shadow: var(--shadow-md);
+    z-index: 50;
+    overflow: hidden;
+    padding: 4px;
+}
+
+.dropdown-option {
+    padding: 9px 12px;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-primary);
+    cursor: pointer;
+    border-radius: var(--radius-btn);
+    transition: background-color var(--transition-fast);
+}
+
+.dropdown-option:hover,
+.dropdown-option.selected {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Save / Cancel Action Buttons */
+.profile-form-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+    width: 100%;
+}
+
+.save-profile-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: var(--radius-btn);
+    background-color: var(--accent);
+    color: #FFFFFF;
+    border: none;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity var(--transition-fast);
+}
+
+.save-profile-btn:hover:not(:disabled) {
+    opacity: 0.92;
+}
+
+.save-profile-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.cancel-profile-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: var(--radius-btn);
+    background-color: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.cancel-profile-btn:hover {
+    background-color: var(--bg-hover);
+}
+
+/* Message Yourself Notes Card */
+.message-notes-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 16px 20px;
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.message-notes-card:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent);
+}
+
+.notes-card-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.notes-icon-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-input);
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.notes-details h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.notes-details p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.profile-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Mobile 3-Dot Menu (hidden on desktop, visible only when mobile pill is shown) */
+.profile-mobile-menu-anchor {
+    display: none;
+    position: relative;
+}
+
+@media (max-width: 768px) {
+    .profile-mobile-menu-anchor {
+        display: block;
+    }
+}
+
+.profile-mobile-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 170px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-input);
+    box-shadow: var(--shadow-md);
+    padding: 6px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.profile-header-actions .profile-mobile-menu-item {
+    width: 100%;
+    height: auto;
+    border: none;
+    border-radius: var(--radius-btn);
+    background: transparent;
+    color: var(--text-primary);
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-fast);
+}
+
+.profile-header-actions .profile-mobile-menu-item:hover {
+    background: var(--bg-hover);
+}
+
+.profile-header-actions .profile-mobile-menu-item.danger {
+    color: var(--error);
+}
+
+.profile-header-actions .profile-mobile-menu-item.danger:hover {
+    background: rgba(220, 38, 38, 0.12);
+}

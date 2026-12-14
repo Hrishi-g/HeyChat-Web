@@ -1,0 +1,488 @@
+.signup-container {
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: #F8F9FA;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: 32px 16px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 600px) {
+    .signup-container {
+        align-items: flex-start;
+        padding: 16px 12px 32px 12px;
+    }
+
+    .signup-card {
+        width: 100%;
+        margin: 0 auto;
+        padding: 20px 16px;
+    }
+}
+
+.signup-card {
+    position: relative;
+    width: 100%;
+    max-width: 520px;
+    padding: 28px 24px;
+    background: #FFFFFF;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border: 1.5px solid #111827;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+    box-sizing: border-box;
+    margin: auto 0;
+}
+
+/* Screen Header */
+.app-screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+
+.app-screen-header h2 {
+    font-size: 20px;
+    font-weight: 800;
+    color: #111827;
+    margin: 0;
+    text-align: center;
+    flex: 1;
+}
+
+.back-nav-btn, .header-right-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.back-nav-btn svg, .header-right-icon svg {
+    stroke: currentColor !important;
+}
+
+/* 2-Column Row Layout for Inputs */
+.form-row-2col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+}
+
+@media (max-width: 540px) {
+    .form-row-2col {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+.input-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.field-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #111827;
+}
+
+/* Compact App Input Field */
+.app-input-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    background-color: var(--bg-main);
+    box-sizing: border-box;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.app-input-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.input-left-icon {
+    position: absolute;
+    left: 14px;
+    display: flex;
+    align-items: center;
+    color: var(--text-secondary);
+    pointer-events: none;
+}
+
+.input-left-icon svg,
+.clock-icon svg {
+    stroke: currentColor !important;
+}
+
+.app-input-field input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    padding: 10px 10px 10px 38px;
+    border: none !important;
+    background: transparent !important;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text-primary);
+    outline: none !important;
+    box-shadow: none !important;
+    border-radius: 12px;
+    box-sizing: border-box;
+    height: 44px;
+}
+
+[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
+}
+
+.app-input-field input::placeholder {
+    color: #9CA3AF;
+    font-weight: 400;
+}
+
+/* Password Toggle Eye Button */
+.password-toggle-btn {
+    position: static;
+    flex-shrink: 0;
+    background: transparent !important;
+    border: none !important;
+    padding: 4px 10px 4px 4px !important;
+    margin: 0 !important;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: none !important;
+    color: var(--text-secondary);
+    width: auto !important;
+}
+
+/* Gender Selection Pills */
+.gender-pills-row {
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    height: 44px;
+}
+
+.gender-pill {
+    flex: 1;
+    padding: 8px 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-main);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    box-shadow: none !important;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gender-pill.selected {
+    background: var(--accent-soft) !important;
+    border-color: var(--accent) !important;
+    color: var(--accent) !important;
+    font-weight: 600;
+}
+
+/* Success Message Badge */
+.success-message-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #15803D;
+    background: #DCFCE7;
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1.5px solid #86EFAC;
+    line-height: 1.4;
+}
+
+.green-status-dot {
+    color: #22C55E;
+    font-size: 12px;
+}
+
+/* Timer Card (Matching Image 2) */
+.otp-verification-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+
+[data-theme="dark"] .success-message-badge {
+    background: rgba(22, 163, 74, 0.14);
+    border-color: rgba(74, 222, 128, 0.35);
+    color: var(--success);
+}
+
+.otp-timer-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px 16px;
+    box-sizing: border-box;
+}
+
+.otp-timer-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.clock-icon {
+    display: flex;
+    align-items: center;
+    color: var(--text-secondary);
+}
+
+.timer-label-text {
+    flex: 1;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.timer-black-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace, sans-serif;
+    letter-spacing: 0.5px;
+}
+
+.timer-progress-bar-bg {
+    width: 100%;
+    height: 4px;
+    background: var(--border-color);
+    border-radius: 99px;
+    overflow: hidden;
+}
+
+.timer-progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 1s linear;
+}
+
+/* Action Buttons Row (Matching Image 2) */
+.otp-two-buttons-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.app-secondary-btn {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-btn);
+    background: var(--bg-main);
+    color: var(--text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--transition-fast), opacity var(--transition-fast);
+    box-shadow: none !important;
+}
+
+.app-secondary-btn:hover:not(:disabled) {
+    background: var(--bg-hover);
+}
+
+.app-secondary-btn:disabled {
+    color: var(--text-secondary);
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.app-primary-btn {
+    width: 100%;
+    height: 44px;
+    border: none;
+    border-radius: var(--radius-btn);
+    background: var(--accent);
+    color: #FFFFFF;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: opacity var(--transition-fast);
+    box-sizing: border-box;
+}
+
+.app-primary-btn:hover:not(:disabled) {
+    opacity: 0.92;
+}
+
+.app-primary-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.redirect-link {
+    text-align: center;
+    font-size: 13.5px;
+    color: #6B7280;
+    margin: 2px 0 0 0;
+}
+
+.redirect-link a {
+    color: #111827;
+    text-decoration: none;
+    font-weight: 800;
+}
+
+.redirect-link a:hover {
+    text-decoration: underline;
+}
+
+.auth-footer-terms {
+    text-align: center;
+    font-size: 12px;
+    color: #9CA3AF;
+    line-height: 1.4;
+    margin-top: 8px;
+}
+
+.error_alert {
+    color: #EF4444;
+    font-size: 13px;
+    text-align: center;
+    font-weight: 700;
+}
+
+/* Full Card Success Overlay */
+.success-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--bg-surface);
+    backdrop-filter: blur(8px);
+    border-radius: var(--radius-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 100;
+    animation: fadeInOverlay 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+@keyframes fadeInOverlay {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.checkmark-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.checkmark {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: block;
+    stroke-width: 3.5;
+    stroke: var(--accent);
+    stroke-miterlimit: 10;
+}
+
+.checkmark__circle {
+    stroke-dasharray: 166;
+    stroke-dashoffset: 166;
+    stroke-width: 3.5;
+    stroke-miterlimit: 10;
+    stroke: var(--accent);
+    fill: none;
+    animation: stroke 0.6s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+}
+
+.checkmark__check {
+    transform-origin: 50% 50%;
+    stroke-dasharray: 48;
+    stroke-dashoffset: 48;
+    stroke: var(--accent);
+    animation: stroke 0.3s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+}
+
+@keyframes stroke {
+    100% {
+        stroke-dashoffset: 0;
+    }
+}
+
+.success-title {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+    text-align: center;
+    letter-spacing: -0.3px;
+}
+
+.success-subtitle {
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    margin: 0;
+    text-align: center;
+}
